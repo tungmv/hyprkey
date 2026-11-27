@@ -1,503 +1,248 @@
-# Gõ Nhanh: System Architecture
+# HyprKey: System Architecture
 
 ## High-Level Architecture
 
 ```
-┌──────────────────────────────────────────┐   ┌──────────────────────────────────────────┐
-│         macOS Application                │   │      Windows Application                 │
-│                                          │   │                                          │
-│  ┌────────────────────────────────┐     │   │  ┌────────────────────────────────┐     │
-│  │     SwiftUI Menu Bar           │     │   │  │   WPF System Tray UI           │     │
-│  │  • Input method selector       │     │   │  │  • Input method selector       │     │
-│  │  • Enable/disable toggle       │     │   │  │  • Enable/disable toggle       │     │
-│  │  • Settings, About, Update     │     │   │  │  • Settings, About, Update     │     │
-│  └────────────┬────────────────────┘     │   │  └────────────┬────────────────────┘     │
-│               │                          │   │               │                          │
-│  ┌────────────▼────────────────────┐     │   │  ┌────────────▼────────────────────┐     │
-│  │ CGEventTap Keyboard Hook        │     │   │  │ SetWindowsHookEx Keyboard Hook  │     │
-│  │ • Intercepts keyDown events     │     │   │  │ • Intercepts WH_KEYBOARD_LL     │     │
-│  │ • Smart text replacement        │     │   │  │ • SendInput for text            │     │
-│  └────────────┬────────────────────┘     │   │  └────────────┬────────────────────┘     │
-│               │                          │   │               │                          │
-│  ┌────────────▼────────────────────┐     │   │  ┌────────────▼────────────────────┐     │
-│  │    RustBridge (FFI Layer)       │     │   │  │   RustBridge.cs (P/Invoke)     │     │
-│  │  • C ABI function calls         │     │   │  │  • P/Invoke DLL function calls  │     │
-│  │  • Pointer safety handling      │     │   │  │  • UTF-32 interop               │     │
-│  └────────────┬────────────────────┘     │   │  └────────────┬────────────────────┘     │
-└───────────────┼──────────────────────────┘   └───────────────┼──────────────────────────┘
-                │                                               │
-                └───────────────────┬──────────────────────────┘
-                                    │
-                         extern "C" / P/Invoke
-                                    ↓
+┌──────────────────────────────────────────────────────────────┐
+│                        Wayland / X11 session                 │
+│                                                              │
+│   ┌────────────────────────────────────────────────────┐     │
+│   │                    Fcitx5 daemon                   │     │
+│   │  ┌──────────────────────────────────────────────┐  │     │
+│   │  │  keyboard addon → focus / IM switching       │  │     │
+│   │  ├──────────────────────────────────────────────┤  │     │
+│   │  │  hyprkey addon (platforms/linux)             │  │     │
+│   │  │   • Engine.cpp    – InputMethodEngineV2      │  │     │
+│   │  │   • RustBridge.cpp – FFI wrapper, UTF-8      │  │     │
+│   │  │   • KeycodeMap.h  – keysym → engine keycode  │  │     │
+│   │  └───────────────────┬──────────────────────────┘  │     │
+│   └──────────────────────┼─────────────────────────────┘     │
+│                          │ extern "C"                        │
+└──────────────────────────┼───────────────────────────────────┘
+                           ↓
          ┌─────────────────────────────────────────────┐
-         │     Rust Core Engine (Platform-Agnostic)   │
-         │     7-Stage Validation-First Pipeline       │
-         └─────────────────────────────────────────────┘
-                            ↓
-         ┌─────────────────────────────────────────────┐
-         │          Input Method Layer                 │
-         │  ┌──────────┐  ┌──────────┐  ┌──────────┐  │
-         │  │ Telex    │  │ VNI      │  │ Shortcut │  │
-         │  │ s/f/r/x/j   1-5/6-8/9  │  │ Priority │  │
-         │  └──────────┘  └──────────┘  └──────────┘  │
-         └─────────────────────────────────────────────┘
-                            ↓
-         ┌─────────────────────────────────────────────┐
-         │     7-Stage Processing Pipeline             │
-         │  1. Stroke (đ/Đ)                           │
-         │  2. Tone Marks (sắc/huyền/hỏi/ngã/nặng)    │
-         │  3. Vowel Marks (circumflex/horn/breve)    │
-         │  4. Mark Removal (revert)                  │
-         │  5. W-Vowel (Telex "w"→"ư")               │
-         │  6. Normal Letter                          │
-         │  7. Shortcut Expansion                     │
-         └─────────────────────────────────────────────┘
-                            ↓
-         ┌─────────────────────────────────────────────┐
-         │  Validation Rules (Before Transform)        │
+         │   Rust core (platform-agnostic, zero deps)  │
+         │   7-stage validation-first pipeline         │
+         ├─────────────────────────────────────────────┤
+         │  Input layer: Telex | VNI | Shortcuts       │
+         ├─────────────────────────────────────────────┤
+         │  1. Stroke (đ/Đ)                            │
+         │  2. Tone marks (sắc/huyền/hỏi/ngã/nặng)     │
+         │  3. Vowel marks (circumflex/horn/breve)     │
+         │  4. Mark removal (revert)                   │
+         │  5. W-vowel (Telex "w" → "ư")               │
+         │  6. Normal letter                           │
+         │  7. Shortcut expansion                      │
+         ├─────────────────────────────────────────────┤
+         │  Validation (before transform)              │
          │  1. Must have vowel                         │
          │  2. Valid initials only                     │
          │  3. All chars parsed                        │
-         │  4. Spelling rules (c/k/g restrictions)     │
+         │  4. Spelling rules (c/k/g)                  │
          │  5. Valid finals only                       │
+         ├─────────────────────────────────────────────┤
+         │  Data: vowel table, keycodes, dictionaries  │
+         ├─────────────────────────────────────────────┤
+         │  Result: action / backspace / UTF-32 chars  │
          └─────────────────────────────────────────────┘
-                            ↓
-         ┌─────────────────────────────────────────────┐
-         │  Transform & Data Layer                     │
-         │  • Vowel table: 72 entries                  │
-         │  • Character mappings                       │
-         │  • Phonology constants                      │
-         └─────────────────────────────────────────────┘
-                            ↓
-         ┌─────────────────────────────────────────────┐
-         │  Result Structure                           │
-         │  • action: None/Send/Restore                │
-         │  • backspace: N chars to delete             │
-         │  • chars: [u32; 32] UTF-32 output          │
-         │  • count: valid char count                  │
-         └─────────────────────────────────────────────┘
+                           ↓
+        Fcitx5 renders preedit or commits text to the app
 ```
 
-## Data Flow: Keystroke to Output
+## Why an Fcitx5 addon
 
-### Example: Typing "á" in Telex
+The addon sits inside the input method framework instead of hooking the keyboard
+globally. That gives HyprKey:
 
-```
-User types: [a] then [s]
+- **No accessibility permissions** — nothing to grant, nothing to re-grant
+- **Wayland-native** — text goes through the input-method protocol, not synthetic
+  key events
+- **Coexistence** — other Fcitx5 input methods (Japanese, Korean, Chinese)
+  keep working; HyprKey is just one entry in the group
+- **Two commit strategies** for different clients (see below)
 
-Step 1: Key 'a' pressed
-  ├─ CGEventTap captures keyDown
-  ├─ RustBridge.processKey(keyCode=0x00, caps=false, ctrl=false)
-  ├─ Rust: ime_key() called
-  ├─ Engine:
-  │  ├─ Append 'a' to buffer
-  │  ├─ Validate: "a" is valid (vowel alone)
-  │  ├─ No transform yet (single char, waiting for next)
-  │  └─ Return Action::None (pass through)
-  ├─ Swift: No action, let 'a' appear naturally
-  └─ Output: User sees 'a' typed
+## Data Flow: keystroke to output
 
-Step 2: Key 's' pressed (sắc mark in Telex)
-  ├─ CGEventTap captures keyDown
-  ├─ RustBridge.processKey(keyCode=0x01, caps=false, ctrl=false)
-  ├─ Rust: ime_key() called
-  ├─ Engine:
-  │  ├─ Check buffer context: "a" + "s" → sắc mark
-  │  ├─ Validation: "á" is valid Vietnamese vowel
-  │  ├─ Transform: Apply sắc mark to 'a' → 'á'
-  │  ├─ Check shortcuts: No expansion needed
-  │  ├─ Return Action::Send {
-  │  │    backspace: 1,  // Delete 'a'
-  │  │    chars: ['á']   // Insert 'á'
-  │  └─ }
-  ├─ Swift:
-  │  ├─ Send 1 backspace (delete 'a')
-  │  ├─ Send 'á' (via Unicode keyboard event)
-  │  └─ 's' keystroke consumed (not passed through)
-  └─ Output: User sees 'á' (exactly 1 character)
-
-Result: "á" displayed instead of "as"
-Latency: ~0.2-0.5ms total (Rust engine: <0.1ms)
-```
-
-### Example: Typing "không" with Shortcut
+### Example: typing "as" → "á" (Telex)
 
 ```
-User types: [k] [h] [o] [n] [g] [space]  (or defined shortcut key)
+Key 'a'
+ ├─ Fcitx5 forwards the key to the hyprkey addon
+ ├─ KeycodeMap: keysym 'a' → engine keycode A
+ ├─ RustBridge::processKey() → ime_key_ext()
+ ├─ Engine: append 'a', validate "a" (valid), no transform
+ └─ Result::none()  → addon lets the key through
 
-Setup: User defined shortcut "khong" → "không"
+Key 's'
+ ├─ KeycodeMap: keysym 's' → engine keycode S
+ ├─ Engine: 's' is the sắc mark and "a" is a valid vowel
+ │   ├─ validate "á" → valid
+ │   ├─ transform → 'á'
+ │   └─ Result::send(backspace = 1, chars = ['á'])
+ ├─ addon: preedit/commit path writes 'á'
+ └─ Result has flags.consume → 's' is not passed through
 
-Processing:
-  Step 1-4: Build buffer "khon" → valid syllable, wait
-  Step 5: Shortcut lookup
-    ├─ Check if "khong" matches any user abbreviation
-    ├─ Match found: "khong" → "không"
-    └─ Return: backspace: 5, chars: ['k','h','ô','n','g']
-
-  Swift execution:
-    ├─ Delete 5 chars (k, h, o, n, g)
-    ├─ Insert 5 chars (k, h, ô, n, g)
-    └─ No change visible but ô is now correct diacritic
+Visible output: "á" (one character)
 ```
 
-## FFI Interface Specification
+### Commit strategies (`Engine.cpp`)
 
-### Function Signatures (C ABI)
+| Client capability | Path | What the user sees |
+| ----------------- | ---- | ------------------ |
+| Preedit support | `setClientPreedit` + underline | composing text previewed, then committed |
+| No preedit support | `deleteSurroundingText(-n, n)` then `commitString` | text replaced in place, no underline |
+
+`showText` picks the strategy per input context; `finishText` decides whether the
+composed word is committed (space, punctuation) or dropped (Escape, backspace
+across the boundary).
+
+### State per input context
+
+`HyprKeyState` is registered as an input-context property, so every focused
+field keeps its own preedit buffer. Switching windows does not leak half-typed
+syllables between apps.
+
+## FFI interface
 
 ```c
-// Initialize engine (call once)
-void ime_init(void);
-
-// Process keystroke
 typedef struct {
-    uint32_t chars[256];     // UTF-32 output characters
-    uint8_t action;          // 0=None, 1=Send, 2=Restore
-    uint8_t backspace;       // Number of chars to delete
-    uint8_t count;           // Number of valid chars
-    uint8_t flags;           // bit 0: trigger key was consumed
+    uint32_t chars[256];   // UTF-32 output
+    uint8_t  action;       // 0=None, 1=Send, 2=Restore
+    uint8_t  backspace;    // chars to delete first
+    uint8_t  count;        // valid chars in `chars`
+    uint8_t  flags;        // bit 0: origin key consumed
 } ImeResult;
 
-ImeResult* ime_key_ext(uint16_t keycode, bool caps, bool ctrl, bool shift);
-
-// Set input method (0=Telex, 1=VNI)
-void ime_method(uint8_t method);
-
-// Enable/disable engine
-void ime_enabled(bool enabled);
-
-// Clear buffer (word boundary)
-void ime_clear(void);
-
-// Free result (caller must call this exactly once per ime_key)
-void ime_free(ImeResult* result);
+void        ime_init(void);
+ImeResult*  ime_key_ext(uint16_t key, bool caps, bool ctrl, bool shift);
+ImeResult*  ime_key_with_char(uint16_t key, bool caps, bool ctrl, bool shift, uint32_t ch);
+void        ime_method(uint8_t method);      // 0 = Telex, 1 = VNI
+void        ime_enabled(bool enabled);
+void        ime_clear(void);
+void        ime_clear_all(void);
+void        ime_free(ImeResult* r);
+int64_t     ime_get_buffer(uint32_t* out, int64_t maxLen);  // current preedit
 ```
 
-### Action Types
+Options surfaced by the addon: `ime_modern`, `ime_english_auto_restore`,
+`ime_auto_capitalize`, `ime_esc_restore`, `ime_free_tone`,
+`ime_skip_w_shortcut`, `ime_bracket_shortcut`,
+`ime_allow_foreign_consonants`, plus shortcut management
+(`ime_add_shortcut`, `ime_remove_shortcut`, `ime_clear_shortcuts`).
 
-| Value | Name | Meaning | Response |
-|-------|------|---------|----------|
-| 0 | None | No transformation, pass key through | Send key to app |
-| 1 | Send | Transform matched, replace text | Backspace + insert |
-| 2 | Restore | Undo previous transform | Not currently used |
+### Ownership and layout
 
-### Memory Ownership
+- The engine allocates the result; the caller must call `ime_free` exactly once.
+- `RustBridge.h` `static_assert`s the `ImeResult` offsets and total size against
+  the Rust `#[repr(C)] Result`, so a layout drift fails the build, not the user.
+- The engine is a single global behind a mutex: the addon is single-threaded per
+  key event, but this keeps the FFI safe if another frontend is added later.
 
-- **FFI Responsibility**: Rust engine allocates Result struct
-- **Caller Responsibility**: Every platform bridge must call `ime_free(result)` exactly once
-- **Layout Contract**: Platform structs must retain the 256-entry array and four metadata bytes in this order
-- **Safety**: macOS uses `defer`; C++/C# callers use equivalent guaranteed cleanup
+## Action types
 
-## Platform Integration Details
+| Value | Name | Meaning | Addon response |
+| ----- | ---- | ------- | -------------- |
+| 0 | None | No transformation | pass the key through |
+| 1 | Send | Replace text | delete `backspace` chars, write `chars` |
+| 2 | Restore | Revert a previous transform | same as Send, different intent |
 
-### macOS CGEventTap
+## Keycode mapping
 
-#### Event Interception
-```swift
-// Tap into keyboard events system-wide
-let eventMask: CGEventMask = (1 << CGEventType.keyDown.rawValue)
+`KeycodeMap.h` converts `xkbcommon` keysyms (`XKB_KEY_a`, `XKB_KEY_1`, …) into
+the compact integer keycodes the engine expects. This is the only place where
+platform key numbering reaches the core; the core stays year-independent of X11,
+Wayland, or any future frontend.
 
-let tap = CGEvent.tapCreate(
-    tap: .cghidEventTap,                    // Try HID event tap first
-    place: .headInsertEventTap,             // Insert at head of chain
-    options: .defaultTap,                   // Can modify/drop events
-    eventsOfInterest: eventMask,            // Only keyDown
-    callback: keyboardCallback,             // Our handler
-    userInfo: nil
-)
+Modifiers are passed separately:
+
+- `caps` — Caps Lock (or Shift, for letters) → produce uppercase
+- `shift` — needed by VNI so `Shift+2` types `@` instead of the huyền mark
+- `ctrl` — Hyper/Super/Ctrl → bypass the engine and clear the buffer
+
+## Input handling rules
+
+| Case | Action | Backspace | Output | Telex | VNI |
+| ---- | ------ | --------- | ------ | ----- | --- |
+| Pass-through | None | 0 | — | plain letters, ctrl+key | plain letters, ctrl+key |
+| Tone mark | Send | 1 | vowel+mark | `as` → `á` | `a1` → `á` |
+| Vowel mark | Send | 1+ | vowel+mark | `aa` → `â`, `ow` → `ơ` | `a6` → `â`, `o7` → `ơ` |
+| Stroke | Send | 1+ | đ | `dd` → `đ` | `d9` → `đ` |
+| Compound ươ | Send | 2 | ươ | `uow` → `ươ` | `u7o7` → `ươ` |
+| Tone reposition | Send | 2+ | repositioned | `hoaf` → `hoà` | `hoa2` → `hoà` |
+| Revert on double key | Send | 1+ | literal | `ass` → `as` | `a11` → `a1` |
+| Shortcut | Send | N | expansion | `vn ` → `Việt Nam ` | same |
+| `w` as ư | Send | 0 | ư | `w` → `ư`, `nhw` → `như` | — |
+
+## English auto-restore
+
+Telex maps `s`, `f`, `r`, `x`, `j`, `w` to marks, so English words get mangled
+(`text` → `têt`). On a word boundary (space, punctuation, Enter) the engine
+checks the composed word against the English dictionary:
+
+1. If the composed word is not a valid Vietnamese syllable, restore the literal
+   keystrokes that produced it.
+2. If it is valid Vietnamese but the raw keystrokes form a known English word,
+   prefer the English word (`tesla`, `with`, `user`).
+3. Words that are valid Vietnamese *and* not in the English list stay
+   Vietnamese — `mix` stays `mĩ`. ESC restores them explicitly.
+
+## Initialization sequence
+
+```
+Fcitx5 starts
+ ├─ addon manager reads share/fcitx5/addon/hyprkey.conf
+ ├─ loads lib/hyprkey.so (dlopen)
+ ├─ HyprKeyEngineFactory → new HyprKeyEngine(instance)
+ │   ├─ RustBridge::initialize()  → ime_init()
+ │   ├─ applyConfig()             → method + options into the engine
+ │   └─ register "hyprKeyState" input-context property
+ └─ input method entry "hyprkey" appears in the group
 ```
 
-#### Fallback Strategy
+`install.sh` makes each of those steps resolve in a user-local install:
+`~/.local/lib/fcitx5/hyprkey.so`, `~/.local/share/fcitx5/addon/hyprkey.conf`,
+and `FCITX_ADDON_DIRS` exported for the session (systemd drop-in for
+`omarchy-fcitx5.service` and a `uwsm/env.d` fragment).
+
+## Runtime flow
+
 ```
-1st attempt: CGEventTapType.cghidEventTap
-   └─ If fails → 2nd attempt: cgSessionEventTap
-      └─ If fails → 3rd attempt: cgAnnotatedSessionEventTap
-         └─ If all fail → Accessibility permission required
-```
-
-#### Text Replacement Methods
-
-**Method 1: Backspace (default)**
-```
-Send: BS BS ... BS (backspace count times)
-      ↓ (0.8ms delay)
-Send: Unicode input event with output chars
-```
-
-**Method 2: Selection (autocomplete apps)**
-```
-Send: Shift+Left Shift+Left ... Shift+Left (select chars)
-      ↓
-Send: Unicode input event (replaces selection)
-```
-
-#### Engine Result Cases
-
-| Case | Action | Backspace | Output | Example (Telex) | Example (VNI) |
-|------|--------|-----------|--------|-----------------|---------------|
-| **Pass-through** | None | 0 | - | Normal letters, ctrl+key | Normal letters, ctrl+key |
-| **Mark (dấu thanh)** | Send | 1 | vowel+mark | `as` → `á` | `a1` → `á` |
-| **Tone (dấu mũ/móc)** | Send | 1+ | vowel+tone | `aa` → `â`, `ow` → `ơ` | `a6` → `â`, `o7` → `ơ` |
-| **Stroke (đ)** | Send | 1+ | đ | `dd` → `đ` | `d9` → `đ` |
-| **Compound ươ** | Send | 2 | ươ | `uow` → `ươ` | `u7o7` → `ươ` |
-| **Mark reposition** | Send | 2+ | repositioned | `hoaf` → `hoà` | `hoa2` → `hoà` |
-| **Revert (double key)** | Send | 1+ | original+key | `ass` → `as` | `a11` → `a1` |
-| **Word shortcut** | Send | N | expanded | `vn ` → `Việt Nam ` | same |
-| **W as ư (Telex)** | Send | 0 | ư | `w` → `ư`, `nhw` → `như` | N/A |
-
-#### Text Replacement Strategy Matrix
-
-| Backspace Count | Method | Reason | UX Impact |
-|-----------------|--------|--------|-----------|
-| **0** | None | No replacement needed (W→ư adds char) | ✅ Best - instant |
-| **1** | Backspace | Single char, fast, no flicker | ✅ Good - imperceptible |
-| **2-3** | Backspace | Compound vowels, still fast | ⚡ OK - minimal delay |
-| **4+** | Backspace | Long shortcuts | ⚠️ May see brief flicker |
-
-#### App Compatibility Matrix
-
-**Legend:** ✅ OK | ⚠️ Sometimes issues | ❌ Known issues
-
-##### Browsers
-
-| App | Bundle ID | Body Text | Address Bar | Search Box |
-|-----|-----------|-----------|-------------|------------|
-| Chrome | `com.google.Chrome` | ✅ Backspace | ❌ Selection | ⚠️ Selection |
-| Safari | `com.apple.Safari` | ✅ Backspace | ❌ Selection | ⚠️ Selection |
-| Firefox | `org.mozilla.firefox` | ✅ Backspace | ❌ Selection | ⚠️ Selection |
-| Edge | `com.microsoft.edgemac` | ✅ Backspace | ❌ Selection | ⚠️ Selection |
-| Arc | `company.thebrowser.Browser` | ✅ Backspace | ❌ Selection | ⚠️ Selection |
-
-##### Office & Productivity
-
-| App | Bundle ID | Issue | Method |
-|-----|-----------|-------|--------|
-| Excel | `com.microsoft.Excel` | Cell autocomplete | Selection |
-| Word | `com.microsoft.Word` | Suggestion popup | Selection |
-| PowerPoint | `com.microsoft.Powerpoint` | Text box | Selection |
-| Pages | `com.apple.iWork.Pages` | None (native) | Backspace |
-| Numbers | `com.apple.iWork.Numbers` | None (native) | Backspace |
-| Google Docs | (web) | Canvas-based | Backspace |
-
-##### IDEs & Editors
-
-| App | Bundle ID | Issue | Method |
-|-----|-----------|-------|--------|
-| VS Code | `com.microsoft.VSCode` | None | Backspace |
-| Xcode | `com.apple.dt.Xcode` | None (native) | Backspace |
-| Android Studio | `com.google.android.studio` | Autocomplete popup | Selection |
-| IntelliJ | `com.jetbrains.intellij` | Autocomplete | Selection |
-| WebStorm | `com.jetbrains.WebStorm` | Autocomplete | Selection |
-| Sublime Text | `com.sublimetext.*` | None | Backspace |
-
-##### Electron Apps
-
-| App | Bundle ID | Issue | Method |
-|-----|-----------|-------|--------|
-| Slack | `com.tinyspeck.slackmacgap` | Sometimes lost char | Backspace |
-| Discord | `com.hnc.Discord` | Electron IME bugs | Backspace |
-| Notion | `notion.id` | Sometimes sticky | Backspace |
-| Obsidian | `md.obsidian` | None | Backspace |
-| Figma | `com.figma.Desktop` | Canvas text | Backspace |
-
-##### Terminal & Chat
-
-| App | Bundle ID | Issue | Method |
-|-----|-----------|-------|--------|
-| Terminal | `com.apple.Terminal` | None (native) | Backspace |
-| iTerm2 | `com.googlecode.iterm2` | None | Backspace |
-| Messages | `com.apple.MobileSMS` | None (native) | Backspace |
-| Telegram | `ru.keepcoder.Telegram` | None (native) | Backspace |
-| Zalo | `com.vng.zalo` | None | Backspace |
-
-#### Detection Strategy
-
-Instead of app-based detection, use **Accessibility API** to detect focused element type:
-
-| AX Role | AX Subrole | Context | Method |
-|---------|------------|---------|--------|
-| `AXComboBox` | - | Address bar, dropdown | Selection |
-| `AXTextField` | `AXSearchField` | Search with autocomplete | Selection |
-| `AXTextField` | - | Form input | Backspace |
-| `AXTextArea` | - | Multiline text | Backspace |
-| `AXWebArea` | - | Web content editable | Backspace |
-
-**Priority rules:**
-1. `AXComboBox` → Always Selection (address bars, dropdowns)
-2. `AXSearchField` subrole → Selection (search boxes)
-3. JetBrains apps (`com.jetbrains.*`) → Selection (autocomplete)
-4. Microsoft Excel → Selection (cell autocomplete)
-5. **Everything else** → Backspace (default, ~90% of cases)
-
-#### Current Implementation
-
-```swift
-// Accessibility-based detection (preferred)
-func getReplacementMethod() -> ReplacementMethod {
-    // Get focused element info
-    guard let info = getFocusedElementInfo() else {
-        return .backspace // Default
-    }
-
-    // Rule 1: ComboBox = address bar, dropdown
-    if info.role == "AXComboBox" {
-        return .selection
-    }
-
-    // Rule 2: Search field with autocomplete
-    if info.role == "AXTextField" && info.subrole == "AXSearchField" {
-        return .selection
-    }
-
-    // Rule 3: JetBrains IDEs
-    if info.bundleId.hasPrefix("com.jetbrains") {
-        return .selection
-    }
-
-    // Rule 4: Microsoft Excel
-    if info.bundleId == "com.microsoft.Excel" {
-        return .selection
-    }
-
-    // Default: Backspace (fast, no flicker)
-    return .backspace
-}
-```
-
-#### Known Issues & Trade-offs
-
-| Issue | Cause | Solution | Status |
-|-------|-------|----------|--------|
-| **Dính chữ (address bar)** | Autocomplete intercepts backspace | AX detection → Selection | ✅ Fixed |
-| **Flicker (selection)** | Multiple Shift+Left visible | Only use when needed | ✅ Minimized |
-| **JetBrains autocomplete** | Code completion popup | Bundle ID detection | ✅ Fixed |
-| **Excel cell autocomplete** | Cell suggestions | Bundle ID detection | ✅ Fixed |
-
-### Accessibility Permission
-
-#### macOS System Requirement
-- **API**: `AXIsProcessTrusted()` checks if app has Accessibility permission
-- **User Flow**:
-  1. App requests permission on first run
-  2. User goes to: System Settings → Privacy & Security → Accessibility
-  3. User adds GoNhanh to the list
-  4. App restart required to acquire permissions
-  5. Once granted, app can create CGEventTap
-
-#### Permission Checking
-```swift
-// Check permission before starting keyboard hook
-let trusted = AXIsProcessTrusted()
-if !trusted {
-    // Prompt and open System Settings
-    let options = [kAXTrustedCheckOptionPrompt.takeUnretainedValue() as String: true]
-    AXIsProcessTrustedWithOptions(options as CFDictionary)
-}
-```
-
-### Global Hotkey: Ctrl+Space
-
-```swift
-// Virtual keycode 0x31 = Space
-// Flag: maskControl, NOT maskCommand
-
-func isToggleHotkey(_ keyCode: UInt16, _ flags: CGEventFlags) -> Bool {
-    keyCode == 0x31 &&
-    flags.contains(.maskControl) &&
-    !flags.contains(.maskCommand)  // Exclude Cmd+Space (macOS Spotlight)
-}
-
-// When matched: Post NotificationCenter event
-NotificationCenter.default.post(name: .toggleVietnamese, object: nil)
-
-// Consume event (don't pass to app)
-return nil
-```
-
-The toggle hotkey is user-configurable (`KeyboardShortcut` in `AppMetadata.swift`). An optional
-**secondary toggle shortcut** (default Ctrl+Shift+Space, off by default) can be enabled in Settings so
-an external keyboard without an `fn` key can still toggle the engine when the primary shortcut is
-`fn`-only. Both are matched in the keyboard callback (`matchesToggleShortcut` /
-`matchesModifierOnlyShortcut` in `RustBridge.swift`); the secondary is `nil` while disabled.
-
-## Component Interactions
-
-### Initialization Sequence
-```
-1. AppDelegate.applicationDidFinishLaunching
-   ├─ Show OnboardingView (if first run)
-   └─ On complete: MenuBarController.init()
-
-2. MenuBarController.init()
-   ├─ Create status bar icon
-   ├─ Load settings from UserDefaults
-   ├─ If accessibility trusted: startEngine()
-   └─ Otherwise: show permission prompt
-
-3. startEngine()
-   ├─ RustBridge.initialize()
-   │  └─ Call ime_init() (once, thread-safe)
-   ├─ KeyboardHookManager.shared.start()
-   │  └─ Create CGEventTap, enable listening
-   ├─ RustBridge.setEnabled(true)
-   └─ RustBridge.setMethod(userMethod)
-```
-
-### Runtime Flow
-```
-User types key
+User presses a key
    ↓
-CGEventTap callback fires
+Fcitx5 → hyprkey addon keyEvent()
+   ├─ skip when the engine is disabled or Ctrl/Super is held
+   ├─ KeycodeMap → engine keycode
+   ├─ RustBridge.processKey() → ime_key_ext()
    ↓
-Extract keycode + modifier flags
-   ↓
-Check global hotkey (Ctrl+Space) → Toggle Vietnamese
-   ↓
-Call RustBridge.processKey()
-   ├─ Call ime_key(keycode, caps, ctrl)
-   ├─ Receive ImeResult
-   ├─ Extract UTF-32 chars → Character array
-   └─ Return (backspaceCount, chars) tuple
-   ↓
-If transformation:
-   ├─ Send backspaces (CGEvent)
-   ├─ Send Unicode replacement
-   └─ Consume original key (return nil)
-   ↓
-Else: Pass through (return unmodified event)
-   ↓
-Visible to user as transformed or original text
+Result
+   ├─ action None  → event not consumed, app receives the key
+   ├─ action Send  → update preedit or delete+commit
+   └─ flags.consume → swallow the origin key
 ```
 
-## Performance Characteristics
+## Performance
 
-### Latency Budget
-| Component | Time | Notes |
-|-----------|------|-------|
-| CGEventTap callback | ~50μs | System kernel time |
-| Rust ime_key() | ~100-200μs | Engine processing |
-| Swift RustBridge | ~50μs | FFI overhead + result conversion |
-| CGEvent sending | ~100-200μs | Posting to event tap |
-| **Total** | **~300-500μs** | <1ms requirement met |
+| Step | Cost |
+| ---- | ---- |
+| Fcitx5 dispatch + keysym mapping | a few μs |
+| Rust `ime_key_ext()` | ~100–200μs (validation dominates) |
+| UTF-32 → UTF-8 conversion | <10μs |
+| preedit update or commit | handled by the client |
 
-### Memory Profile
-| Component | Size | Notes |
-|-----------|------|-------|
-| Rust engine (static) | ~150KB | Tables + code |
-| Swift runtime | ~4.5MB | Standard SwiftUI overhead |
-| Buffer (64 chars) | ~200B | Circular buffer per engine instance |
-| **Total** | **~5MB** | Matches requirement |
+Memory is dominated by Fcitx5 itself; the addon plus Rust core add a few MB
+resident, with a fixed-size buffer per input context and no per-keystroke heap
+allocation in the transform path.
 
-### Scalability
-- **Multi-user**: App per user, each runs own engine instance
-- **Concurrent**: Mutex-protected ENGINE global (thread-safe)
-- **Continuous**: No memory leaks (tested with 160+ tests)
-- **No limits**: Can type indefinitely without performance degradation
+## Testing hooks
+
+- `HeadlessEngineTest.cpp` boots a real Fcitx5 `Instance`, loads the built
+  addon, and drives it with a recording input context — the closest thing to a
+  unit test for the Fcitx5 boundary.
+- `e2e-wayland.sh` spawns a GTK4 window (`im-client.py`) and types into it with
+  `wtype`, exercising the real Wayland input-method protocol.
 
 ---
 
 **Last Updated**: 2025-12-14
-**Architecture Version**: 2.0 (Validation-First, Cross-Platform)
-**Platforms**: macOS (v1.0.21+, CGEventTap), Windows (production, SetWindowsHookEx), Linux (beta, Fcitx5)
-**Diagram Format**: ASCII (compatible with all documentation viewers)
-**Codebase Metrics**: 99,444 tokens, 380,026 chars, 78 files (per repomix analysis)
+**Architecture**: validation-first Rust core, Fcitx5 frontend
+**Platforms**: Linux (Fcitx5, Wayland + X11)

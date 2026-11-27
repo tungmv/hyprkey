@@ -1,5 +1,5 @@
-#ifndef GONHANH_ENGINE_H
-#define GONHANH_ENGINE_H
+#ifndef HYPRKEY_ENGINE_H
+#define HYPRKEY_ENGINE_H
 
 #include <fcitx-config/configuration.h>
 #include <fcitx-config/enum.h>
@@ -17,24 +17,24 @@
 
 #include "RustBridge.h"
 
-FCITX_DEFINE_LOG_CATEGORY(gonhanh, "gonhanh");
-#define GONHANH_DEBUG() FCITX_LOGC(gonhanh, Debug)
-#define GONHANH_INFO() FCITX_LOGC(gonhanh, Info)
-#define GONHANH_WARN() FCITX_LOGC(gonhanh, Warn)
-#define GONHANH_ERROR() FCITX_LOGC(gonhanh, Error)
+FCITX_DEFINE_LOG_CATEGORY(hyprkey, "hyprkey");
+#define HYPRKEY_DEBUG() FCITX_LOGC(hyprkey, Debug)
+#define HYPRKEY_INFO() FCITX_LOGC(hyprkey, Info)
+#define HYPRKEY_WARN() FCITX_LOGC(hyprkey, Warn)
+#define HYPRKEY_ERROR() FCITX_LOGC(hyprkey, Error)
 
-namespace GoNhanh {
+namespace HyprKey {
 
 using fcitx::Option;
 using fcitx::OptionWithAnnotation;
 
-enum class GoNhanhMethod { Telex, VNI };
-FCITX_CONFIG_ENUM_NAME_WITH_I18N(GoNhanhMethod, N_("Telex"), N_("VNI"));
+enum class HyprKeyMethod { Telex, VNI };
+FCITX_CONFIG_ENUM_NAME_WITH_I18N(HyprKeyMethod, N_("Telex"), N_("VNI"));
 
 FCITX_CONFIGURATION(
-    GoNhanhConfig,
-    OptionWithAnnotation<GoNhanhMethod, GoNhanhMethodI18NAnnotation> method{
-        this, "InputMethod", _("Input method"), GoNhanhMethod::Telex};
+    HyprKeyConfig,
+    OptionWithAnnotation<HyprKeyMethod, HyprKeyMethodI18NAnnotation> method{
+        this, "InputMethod", _("Input method"), HyprKeyMethod::Telex};
     Option<bool> englishAutoRestore{
         this, "EnglishAutoRestore", _("Restore English words on space"),
         true};
@@ -60,9 +60,9 @@ FCITX_CONFIGURATION(
 /// so nothing ever has to be deleted from the client. That keeps composition
 /// correct in clients (terminals, Chromium, Electron) where
 /// deleteSurroundingText is unreliable or unsupported.
-class GoNhanhState : public fcitx::InputContextProperty {
+class HyprKeyState : public fcitx::InputContextProperty {
 public:
-    explicit GoNhanhState(fcitx::InputContext* ic) : ic_(ic) {}
+    explicit HyprKeyState(fcitx::InputContext* ic) : ic_(ic) {}
 
     const std::string& preedit() const { return preedit_; }
     void setPreedit(std::string text) { preedit_ = std::move(text); }
@@ -91,10 +91,10 @@ private:
     bool useClientPreedit_ = true;
 };
 
-class GoNhanhEngine : public fcitx::InputMethodEngineV2 {
+class HyprKeyEngine : public fcitx::InputMethodEngineV2 {
 public:
-    explicit GoNhanhEngine(fcitx::Instance* instance);
-    ~GoNhanhEngine() override;
+    explicit HyprKeyEngine(fcitx::Instance* instance);
+    ~HyprKeyEngine() override;
 
     void activate(const fcitx::InputMethodEntry& entry,
                   fcitx::InputContextEvent& event) override;
@@ -112,27 +112,27 @@ public:
 private:
     void applyConfig();
     void updatePreeditPanel(fcitx::InputContext* ic, const std::string& text);
-    void showText(fcitx::InputContext* ic, GoNhanhState* state,
+    void showText(fcitx::InputContext* ic, HyprKeyState* state,
                   const std::string& text);
-    void finishText(fcitx::InputContext* ic, GoNhanhState* state, bool keepText);
+    void finishText(fcitx::InputContext* ic, HyprKeyState* state, bool keepText);
 
     fcitx::Instance* instance_;
-    fcitx::FactoryFor<GoNhanhState> factory_;
-    GoNhanhConfig config_;
+    fcitx::FactoryFor<HyprKeyState> factory_;
+    HyprKeyConfig config_;
     InputMethod currentMethod_ = InputMethod::Telex;
 
-    GoNhanhState* getState(fcitx::InputContext* ic) {
+    HyprKeyState* getState(fcitx::InputContext* ic) {
         return ic->propertyFor(&factory_);
     }
 };
 
-class GoNhanhEngineFactory : public fcitx::AddonFactory {
+class HyprKeyEngineFactory : public fcitx::AddonFactory {
 public:
     fcitx::AddonInstance* create(fcitx::AddonManager* manager) override {
-        return new GoNhanhEngine(manager->instance());
+        return new HyprKeyEngine(manager->instance());
     }
 };
 
-} // namespace GoNhanh
+} // namespace HyprKey
 
-#endif // GONHANH_ENGINE_H
+#endif // HYPRKEY_ENGINE_H

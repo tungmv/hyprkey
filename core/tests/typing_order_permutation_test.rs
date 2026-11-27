@@ -11,8 +11,8 @@
 //!
 //! Run with: cargo test --test typing_order_permutation_test -- --nocapture
 
-use gonhanh_core::engine::Engine;
-use gonhanh_core::utils::type_word;
+use hyprkey_core::engine::Engine;
+use hyprkey_core::utils::type_word;
 use std::collections::HashSet;
 
 // =============================================================================

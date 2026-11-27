@@ -1,5 +1,0 @@
-if(EXISTS "/home/tony/Projects/gonhanh/platforms/linux/build/rustbridge_test_e3b0c442_tests.cmake")
-  include("/home/tony/Projects/gonhanh/platforms/linux/build/rustbridge_test_e3b0c442_tests.cmake")
-else()
-  add_test(rustbridge_test_NOT_BUILT rustbridge_test_NOT_BUILT)
-endif()

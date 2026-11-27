@@ -22,5 +22,5 @@ body:
       label: Nền tảng
       options:
         - Tất cả
-        - macOS
-        - Windows
+        - Fcitx5 / Linux
+        - CLI (`hk`)

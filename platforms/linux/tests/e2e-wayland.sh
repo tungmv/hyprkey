@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# End-to-end check of GoNhanh inside a real Wayland client.
+# End-to-end check of HyprKey inside a real Wayland client.
 #
 # Types Vietnamese into a freshly spawned window with wtype and reads the result
 # back, so it covers what the Rust and headless tests cannot: the real Wayland
@@ -10,7 +10,7 @@
 #   ./tests/e2e-wayland.sh                 # GTK4 entry (client-side preedit)
 #   TARGET=terminal ./tests/e2e-wayland.sh # foot (no preedit support)
 #
-# Requirements: a running Hyprland session with Fcitx5 + GoNhanh installed,
+# Requirements: a running Hyprland session with Fcitx5 + HyprKey installed,
 # wtype, hyprctl, python3 and either python-gobject + gtk4 or foot.
 set -uo pipefail
 export PATH="${HOME}/.local/bin:${PATH}"
@@ -20,7 +20,7 @@ HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 WORK="$(mktemp -d)"
 OUT="$WORK/text.txt"
 # A unique title keeps this run's window apart from any earlier one.
-TITLE="GoNhanh e2e $$"
+TITLE="HyprKey e2e $$"
 
 fail() { printf 'FAIL: %s\n' "$*" >&2; exit 1; }
 cleanup() {
@@ -35,12 +35,12 @@ done
 
 # Select Vietnamese input and make sure it is active: the engine starts inactive
 # when an earlier window or Ctrl+Space left the group on keyboard-us.
-fcitx5-remote -s gonhanh >/dev/null 2>&1
+fcitx5-remote -s hyprkey >/dev/null 2>&1
 sleep 0.5
 [[ $(fcitx5-remote 2>/dev/null) == 2 ]] || fcitx5-remote -o >/dev/null 2>&1
 engine="$(fcitx5-remote -n 2>/dev/null)"
-[[ $engine == gonhanh ]] || fail "Fcitx5 input method is '$engine'; run: gn on"
-[[ $(fcitx5-remote 2>/dev/null) == 2 ]] || fail "GoNhanh is off; press Ctrl+Space"
+[[ $engine == hyprkey ]] || fail "Fcitx5 input method is '$engine'; run: hk on"
+[[ $(fcitx5-remote 2>/dev/null) == 2 ]] || fail "HyprKey is off; press Ctrl+Space"
 
 if [[ $TARGET == terminal ]]; then
     command -v foot >/dev/null || fail "foot is required for TARGET=terminal"
@@ -51,7 +51,7 @@ read -r -t 60 line
 printf '%s' "$line" > "$1"
 EOS
     chmod +x "$WORK/inner.sh"
-    foot --app-id=gonhanh-e2e --title="$TITLE" -e "$WORK/inner.sh" "$OUT" \
+    foot --app-id=hyprkey-e2e --title="$TITLE" -e "$WORK/inner.sh" "$OUT" \
         >"$WORK/client.log" 2>&1 &
     CLIENT_PID=$!
 else
@@ -78,7 +78,7 @@ done
 hyprctl dispatch focuswindow "address:$address" >/dev/null
 sleep 1
 fcitx5-remote -o >/dev/null 2>&1
-fcitx5-remote -s gonhanh >/dev/null 2>&1
+fcitx5-remote -s hyprkey >/dev/null 2>&1
 
 # Type one character at a time. Sending a whole string at once outruns the
 # Wayland input-method round trip, which no human typist ever does.

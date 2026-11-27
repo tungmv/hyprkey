@@ -1,11 +1,10 @@
-# Gõ Nhanh: Code Standards & Guidelines
+# HyprKey: Code Standards & Guidelines
 
 ## Rust Coding Standards
 
 ### Formatting & Linting
-- **Formatter**: `cargo fmt` (automatic, non-negotiable)
+- **Formatter**: `cargo fmt` (automatic, enforced by CI)
 - **Linter**: `cargo clippy -- -D warnings` (no warnings allowed)
-- **Pre-commit**: Format check runs automatically on all PRs
 
 ### Code Style
 - **Naming**: snake_case for functions/variables, CamelCase for types
@@ -35,31 +34,28 @@
   ```
 
 ### Zero-Dependency Philosophy
-- **Core** (`core/src/`): **Absolutely no external dependencies** in production
-- **Rationale**: FFI library must be lightweight and self-contained
-- **Allowed**: Only `rstest` in dev-dependencies for test parametrization
-- **Example**: Character tables are hardcoded, not loaded from files
+- **Core** (`core/src/`): **no external dependencies** in production
+- **Rationale**: the engine is loaded into every Fcitx5 process; it must stay
+  small, auditable, and free of supply-chain risk
+- **Allowed**: `rstest` and `serial_test` as dev-dependencies
+- **Example**: character and dictionary tables are compiled in with
+  `include_str!` / constants, not read at runtime
 
 ### API Guidelines
-- **FFI Safety**: All public functions marked `extern "C"` are unsafe by contract
-- **Memory**: FFI results must be freed by caller (`ime_free(ptr)`)
-- **Error Handling**: Return `null` or default value, never panic (C compatibility)
-- **Documentation**: C/FFI comments in code blocks (see lib.rs examples)
+- **FFI Safety**: every `extern "C"` function is unsafe by contract
+- **Memory**: results must be freed by the caller (`ime_free(ptr)`)
+- **Error Handling**: return `null` or a default value, never panic across FFI
+- **Layout**: `#[repr(C)]` structs must keep the `ImeResult` assertions in
+  `platforms/linux/src/RustBridge.h` green
 
 ### Testing
-- **Coverage**: Every module must have `#[cfg(test)] mod tests { }` and integration tests in `core/tests/`
-- **Parametrization**: Use `#[rstest]` for multiple test cases
-- **Integration**: `core/tests/` directory for full pipeline tests (160+ tests, 2100+ lines)
-- **Test Files**:
-  - `unit_test.rs` - Individual module tests
-  - `typing_test.rs` - Full keystroke sequences (Telex + VNI)
-  - `engine_test.rs` - Engine state + initialization
-  - `integration_test.rs` - End-to-end keystroke→output
-  - `paragraph_test.rs` - Multi-word paragraph typing
-- **Naming**: `test_feature_case_expected` (e.g., `test_telex_a_s_returns_á`)
-- **Run**: `make test` or `cd core && cargo test`
+- **Coverage**: every module keeps `#[cfg(test)] mod tests { }` where it makes
+  sense, plus integration tests in `core/tests/`
+- **Parametrization**: use `#[rstest]` for case tables
+- **Naming**: `test_feature_case_expected` (e.g. `test_telex_a_s_returns_á`)
+- **Run**: `make test`, or `cargo test --manifest-path core/Cargo.toml`
 
-### Examples
+### Example
 ```rust
 /// Convert Vietnamese vowel to uppercase.
 ///
@@ -87,129 +83,67 @@ mod tests {
 }
 ```
 
-## Swift Coding Standards
+## C++ Coding Standards (Fcitx5 addon)
 
 ### Style Guide
-- **Authority**: [Google Swift Style Guide](https://google.github.io/swift-style-guide/)
-- **Formatting**: Follow Xcode default formatting (4-space indentation)
-- **Naming**: camelCase for variables/functions, PascalCase for types/enums
+- **Standard**: C++20 (Fcitx5 ≥ 5.1.5 headers need `std::span` / ranges)
+- **Formatting**: 4 spaces, 100-column soft limit, braces on the same line
+- **Warnings**: `-Wall -Wextra -Wpedantic` must stay clean
+- **Naming**: `camelCase` for functions, `PascalCase` for types,
+  `trailingUnderscore_` for members
+
+### Scope Discipline
+- **No Vietnamese linguistics in C++** — tones, vowels, validation and shortcuts
+  belong in `core/`
+- The addon only: maps keysyms, calls the FFI, manages per-input-context state,
+  and commits text through Fcitx5
+- Keep the FFI struct assertions in `RustBridge.h` intact
 
 ### File Organization
-```swift
-// MARK: - Imports
-import Foundation
-import AppKit
+```cpp
+#include "Engine.h"
 
-// MARK: - Constants & Type Definitions
-let kSomeConstant = "value"
+#include <cstddef>
+#include <string>
 
-class MyClass {
-    // MARK: - Properties
-    var property: Type
+namespace HyprKey {
+namespace {
 
-    // MARK: - Lifecycle
-    init() { }
+/// Helper description.
+int helper(const std::string& text) { /* ... */ }
 
-    // MARK: - Public Methods
-    func publicMethod() { }
+} // namespace
 
-    // MARK: - Private Methods
-    private func privateMethod() { }
-}
+void HyprKeyEngine::method() { /* ... */ }
 
-// MARK: - Extensions
-extension MyClass: SomeProtocol { }
+} // namespace HyprKey
 ```
 
-### Accessibility & Permissions
-- **Accessibility Permission**: Required for CGEventTap (keyboard hook)
-- **User Prompt**: Show alert if permission denied on first run
-- **Debug Mode**: Check `/tmp/gonhanh_debug.log` for detailed logs
-  ```swift
-  func debugLog(_ message: String) {
-      let logPath = "/tmp/gonhanh_debug.log"
-      guard FileManager.default.fileExists(atPath: logPath) else { return }
-      // ... write to file
-  }
-  ```
+### Memory and Ownership
+- Rust results are owned by Rust: convert to `std::string` and immediately
+  `ime_free` the pointer (`RustBridge::processKey` does this)
+- No manual `new`/`delete` for engine state; Fcitx5 factories own the objects
 
-### Error Handling
-- **Assertions**: Use for debug-only checks
-- **Errors**: Handle gracefully with user-facing messages
-- **Logging**: Debug logs for troubleshooting, not production errors
+### Logging
+- Use the `hyprkey` Fcitx5 log category: `HYPRKEY_DEBUG()`, `HYPRKEY_INFO()`,
+  `HYPRKEY_WARN()`, `HYPRKEY_ERROR()`
+- Log decisions that are hard to reproduce (commit strategy, buffer resets),
+  not every keystroke at info level
 
-### Concurrency
-- **Main Thread**: UI updates always on `DispatchQueue.main`
-- **Background**: Use `async` for network requests, CPU-intensive work
-- **Example**:
-  ```swift
-  DispatchQueue.main.async {
-      self.updateUI()
-  }
-  ```
+## Shell Script Standards
 
-## FFI (Foreign Function Interface) Conventions
-
-### C ABI Compatibility
-- **Representation**: `#[repr(C)]` for all shared structs
-- **Types**: Use fixed-size types (u8, u16, u32, not usize)
-- **Alignment**: Match Rust layout exactly in Swift struct
-
-### Struct Layout (ImeResult Example)
-```rust
-// Rust
-#[repr(C)]
-pub struct Result {
-    pub chars: [u32; 32],    // Fixed-size array (128 bytes)
-    pub action: u8,           // 1 byte
-    pub backspace: u8,        // 1 byte
-    pub count: u8,            // 1 byte
-    pub _pad: u8,             // 1 byte padding
-}
-```
-
-```swift
-// Swift - MUST match Rust layout byte-for-byte
-struct ImeResult {
-    var chars: (UInt32, UInt32, ..., UInt32)  // 32 elements
-    var action: UInt8
-    var backspace: UInt8
-    var count: UInt8
-    var _pad: UInt8
-}
-```
-
-### Pointer Management
-- **Ownership**: Function that allocates owns the pointer
-- **Deallocation**: Caller must call `ime_free(ptr)` to deallocate
-- **Safety**: Use `defer { ime_free(ptr) }` to guarantee cleanup
-
-```swift
-guard let resultPtr = ime_key(keyCode, caps, ctrl) else { return }
-defer { ime_free(resultPtr) }
-
-let result = resultPtr.pointee
-// Process result...
-```
-
-### Function Declarations
-```swift
-// Import with exact name and signature
-@_silgen_name("ime_key")
-func ime_key(_ key: UInt16, _ caps: Bool, _ ctrl: Bool) -> UnsafeMutablePointer<ImeResult>?
-
-// Safety: Check for null, use defer for cleanup
-if let resultPtr = ime_key(keyCode, caps, ctrl) {
-    defer { ime_free(resultPtr) }
-    // Safe to use
-}
-```
+- **Shebang**: `#!/usr/bin/env bash` (except `#!/bin/bash` where `pipefail`
+  conventions already exist)
+- **Strict mode**: `set -euo pipefail`
+- **Idempotency**: `scripts/install.sh` must be safe to run repeatedly; never
+  drop user configuration it did not create
+- **Quoting**: quote every expansion; `shellcheck` should stay quiet
+- **Messages**: Vietnamese for user-facing install output, English for logs
 
 ## Commit Message Format
 
-Follow [Conventional Commits](https://www.conventionalcommits.org/) specification.
+Follow [Conventional Commits](https://www.conventionalcommits.org/).
 
-### Format
 ```
 <type>(<scope>): <subject>
 
@@ -227,60 +161,35 @@ Follow [Conventional Commits](https://www.conventionalcommits.org/) specificatio
 | **style** | Formatting | `style(rust): apply cargo fmt to engine module` |
 | **test** | Tests | `test(validation): add edge case for invalid syllables` |
 | **chore** | Build/CI | `chore(ci): update GitHub Actions workflow` |
-| **refactor** | Code reorganization | `refactor(buffer): optimize circular buffer lookup` |
+| **refactor** | Reorganization | `refactor(buffer): simplify last-vowel lookup` |
 
 ### Scope
-- `engine`, `input`, `data`, `ffi`, `ui`, `macos`, `ci`, `docs`, etc.
-- Specific to file/module being changed
+- `engine`, `input`, `data`, `ffi`, `fcitx`, `cli`, `installer`, `ci`, `docs`
 
 ### Subject Line
 - Imperative mood: "add", not "adds" or "added"
-- Lowercase first letter
-- No period at end
+- Lowercase first letter, no trailing period
 - Maximum 50 characters
-- Use as continuation of "If applied, this commit will..."
 
 ### Body
 - Explain what and why, not how
 - Wrap at 72 characters
-- Separate from subject with blank line
 - Reference issues: "Closes #123"
-
-### Examples
-```
-feat(engine): add user shortcut table support
-
-Implement ShortcutTable struct to store user-defined abbreviations
-with priority matching. Allows users to define custom transforms
-like "hv" → "không" (no space).
-
-Closes #45
-```
-
-```
-fix(transform): handle ư vowel in compound patterns
-
-The ư vowel was not correctly recognized in sequences like "ưu" and
-"ươ" due to missing pattern in validation. Add explicit check for
-horn modifier on u vowel.
-
-Fixes #78
-```
 
 ## Documentation Standards
 
 ### Code Comments
 - **Module-level**: `//!` with purpose and usage examples
 - **Function-level**: `///` with Args, Returns, Safety (if applicable)
-- **Inline**: `//` for non-obvious logic (skip obvious comments)
+- **Inline**: `//` for non-obvious logic only
 
 ### Examples in Docs
 ```rust
 /// Process keystroke and transform Vietnamese text.
 ///
 /// # Arguments
-/// * `key` - macOS virtual keycode (0-127)
-/// * `caps` - true if Shift or CapsLock pressed
+/// * `key` - engine keycode (see `data/keys.rs`)
+/// * `caps` - true if uppercase should be produced
 ///
 /// # Returns
 /// Pointer to Result struct with action, backspace count, output chars.
@@ -288,36 +197,36 @@ Fixes #78
 ///
 /// # Example
 /// ```c
-/// ImeResult* r = ime_key(keys::A, false, false);
+/// ImeResult* r = ime_key_ext(keys::A, false, false, false);
 /// if (r && r->action == 1) {
-///     // Send r->backspace deletes, then r->chars
+///     // delete r->backspace chars, then write r->chars
 /// }
 /// ime_free(r);
 /// ```
 #[no_mangle]
-pub extern "C" fn ime_key(key: u16, caps: bool, ctrl: bool) -> *mut Result { }
+pub extern "C" fn ime_key_ext(key: u16, caps: bool, ctrl: bool, shift: bool) -> *mut Result { }
 ```
 
 ## Version Numbering
 
-- **Semantic Versioning**: MAJOR.MINOR.PATCH (e.g., 1.2.3)
-- **MAJOR**: Breaking changes (rare)
-- **MINOR**: New features, backward compatible
-- **PATCH**: Bug fixes only
-- **Release**: Tag with `v` prefix (e.g., `v1.2.3`)
-- **Current Version**: v1.0.21+ (macOS + Windows production-ready)
+- **Semantic Versioning**: MAJOR.MINOR.PATCH
+- **MAJOR**: breaking changes (rare)
+- **MINOR**: new features, backward compatible
+- **PATCH**: bug fixes only
+- **Release**: tag with `v` prefix (`v1.2.3`); CI builds and publishes
+  `hyprkey-linux.tar.gz`
 
 ## Pull Request Guidelines
 
-- **Title**: Follow commit message format
-- **Description**: Reference related issues
-- **Changes**: One logical change per PR (no mega-PRs)
-- **Tests**: All new code must have tests
-- **CI**: Must pass format, clippy, and test suite
-- **Review**: At least one approval before merge
+- **Title**: follow commit message format
+- **Description**: reference related issues
+- **Changes**: one logical change per PR
+- **Tests**: all behaviour changes come with tests; regressions go in
+  `core/tests/bug_reports_test.rs`
+- **CI**: must pass format, clippy, Rust tests, gtest, and the installer test
+- **Review**: at least one approval before merge
 
 ---
 
 **Last Updated**: 2025-12-14
-**Enforced By**: GitHub Actions CI (`ci.yml`)
-**Test Coverage**: 160+ integration tests across 5 test files in `core/tests/`
+**Enforced By**: GitHub Actions CI (`.github/workflows/ci.yml`)

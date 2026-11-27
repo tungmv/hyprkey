@@ -1,157 +1,72 @@
 # Development Guide
 
-Complete guide for building, testing, and contributing to GoNhanh.
+Complete guide for building, testing, and contributing to HyprKey on Linux.
 
 ## Prerequisites
 
-| Tool  | Version | Install                        |
-| ----- | ------- | ------------------------------ |
-| Rust  | 1.70+   | [rustup.rs](https://rustup.rs) |
-| Xcode | 15+     | App Store                      |
-| macOS | 13+     | System requirement             |
-| Git   | 2.30+   | Pre-installed                  |
+| Tool     | Version | Install                                                    |
+| -------- | ------- | ---------------------------------------------------------- |
+| Rust     | 1.70+   | [rustup.rs](https://rustup.rs)                             |
+| CMake    | 3.16+   | `sudo apt install cmake`                                   |
+| Fcitx5   | 5.1.5+  | `sudo apt install fcitx5 libfcitx5core-dev libfcitx5config-dev libfcitx5utils-dev fcitx5-modules-dev` |
+| xkbcommon| any     | `sudo apt install libxkbcommon-dev`                        |
+| GTest    | any     | `sudo apt install libgtest-dev` (optional, for C++ tests)  |
+| Git      | 2.30+   | Pre-installed                                              |
+
+Fedora:
+
+```bash
+sudo dnf install cmake pkg-config fcitx5 fcitx5-devel libxkbcommon-devel gtest-devel
+```
+
+Arch:
+
+```bash
+sudo pacman -S cmake pkg-config fcitx5 xkbcommon gtest
+```
 
 ## Quick Start
 
 ```bash
 # Clone repository
-git clone https://github.com/khaphanspace/gonhanh.org
-cd gonhanh.org
-
-# Setup development environment (installs Rust targets)
-make setup
+git clone https://github.com/tungmv/hyprkey
+cd hyprkey
 
 # Run tests to verify setup
 make test
 
-# Build everything (Rust core + macOS app)
+# Build Rust core + Fcitx5 addon
 make build
+
+# Install for the current user
+make install
 ```
 
-## Project Structure
-
-Complete directory layout with file purposes:
+## Project Layout
 
 ```
-gonhanh.org/
-│
-├── Makefile                      # Build orchestration
-├── CLAUDE.md                     # AI assistant guidelines
-├── CONTRIBUTING.md               # Contributing guide
-├── README.md                     # Project overview
-├── LICENSE                       # GPL-3.0-or-later
-│
-├── core/                         # Rust core library (2068 lines)
-│   ├── Cargo.toml               # Rust manifest
+hyprkey/
+├── core/                      # Rust engine (platform-agnostic)
 │   ├── src/
-│   │   ├── lib.rs              # FFI exports (265 lines, 7 functions)
-│   │   ├── data/
-│   │   │   ├── mod.rs          # Module exports
-│   │   │   ├── keys.rs         # Virtual key codes (240 lines)
-│   │   │   ├── chars.rs        # Unicode character mappings
-│   │   │   └── vowel.rs        # Phonology algorithm (350+ lines)
-│   │   ├── engine/
-│   │   │   ├── mod.rs          # Main engine (551 lines, 4-stage pipeline)
-│   │   │   └── buffer.rs       # Typing buffer (max 32 chars)
-│   │   └── input/
-│   │       ├── mod.rs          # Input method trait
-│   │       ├── telex.rs        # Telex input rules (80+ lines)
-│   │       └── vni.rs          # VNI input rules (80+ lines)
-│   │
-│   └── tests/                  # Integration tests (160+ test cases)
-│       ├── common/
-│       │   └── mod.rs          # Test utilities
-│       ├── basic_test.rs       # Single keystrokes (40+ tests)
-│       ├── word_test.rs        # Full words (50+ tests)
-│       ├── sentence_test.rs    # Multi-word sentences (20+ tests)
-│       ├── behavior_test.rs    # User behaviors (20+ tests)
-│       ├── common_issues_test.rs # Real bugs (15+ tests)
-│       └── edge_cases_test.rs  # Boundary conditions (15+ tests)
-│
-├── platforms/
-│   ├── linux/
-│   │   └── .keep               # Linux stub (future)
-│   ├── macos/                  # macOS SwiftUI app (765 lines)
-│   │   ├── App.swift           # Entry point (28 lines)
-│   │   ├── MenuBar.swift       # System tray (192 lines)
-│   │   ├── SettingsView.swift  # Settings UI (102 lines)
-│   │   ├── RustBridge.swift    # FFI bridge (443 lines)
-│   │   ├── Info.plist          # App info
-│   │   ├── GoNhanh.entitlements# App entitlements
-│   │   └── GoNhanh.xcodeproj/  # Xcode project
-│   │       ├── project.pbxproj # Build configuration
-│   │       └── xcshareddata/   # Shared settings
-│   └── windows/
-│       └── .keep               # Windows stub (future)
-│
-├── scripts/                     # Build automation
-│   ├── build/                  # Build scripts
-│   │   ├── core.sh             # Build Rust library
-│   │   ├── macos.sh            # Build SwiftUI app
-│   │   └── windows.sh          # Build Windows app
-│   ├── setup/                  # Setup scripts
-│   │   ├── macos.sh            # macOS dev setup
-│   │   └── windows.ps1         # Windows dev setup
-│   ├── release/                # Release scripts
-│   │   ├── dmg.sh              # Create DMG installer
-│   │   └── notes.sh            # Generate release notes
-│   └── test/                   # Test scripts
-│       └── benchmark.sh        # CPU benchmark
-│
-└── docs/                        # Documentation
-    ├── architecture.md         # System architecture & design
-    ├── development.md          # This file
-    ├── vietnamese-language-system.md  # Linguistic reference
-    └── common-issues.md        # Known issues & fixes
-```
-
-## Makefile Commands
-
-Complete reference of all build targets:
-
-### Setup & Cleanup
-
-```bash
-make help        # Show all available commands
-make setup       # Install Rust targets for cross-compilation
-make clean       # Remove all build artifacts
-make lint        # Run cargo fmt and clippy
-```
-
-### Testing
-
-```bash
-make test        # Run all tests (main test target)
-```
-
-Runs: `cd core && cargo test --release`
-
-### Building
-
-```bash
-make core        # Build Rust core library only
-                 # Output: platforms/macos/libgonhanh_core.a (universal: arm64+x86_64)
-
-make macos       # Build macOS SwiftUI app only
-                 # Requires libgonhanh_core.a to exist
-                 # Output: platforms/macos/build/Release/GoNhanh.app
-
-make build       # Full build: test → core → macos
-                 # Sequential: ensures tests pass before building app
-
-make release     # Release workflow
-                 # - Bumps version
-                 # - Generates release notes with Codex CLI
-                 # - Creates git tag
-                 # - Triggers GitHub Actions CI/CD
-                 # Requires: codex and gh in PATH
-```
-
-### Installation
-
-```bash
-make install     # Copy app to /Applications
-                 # Usage: make install [DEST=/path/to/apps]
+│   │   ├── lib.rs             # FFI exports
+│   │   ├── engine/            # Buffer, syllable, validation, transform, shortcut
+│   │   ├── input/             # Telex + VNI
+│   │   ├── data/              # Vowel tables, keycodes, dictionaries
+│   │   └── updater/           # Version comparison helpers
+│   ├── tests/                 # Integration tests + dictionaries
+│   └── Cargo.toml
+├── platforms/linux/           # Fcitx5 addon
+│   ├── src/
+│   │   ├── Engine.h/cpp       # InputMethodEngine implementation
+│   │   ├── RustBridge.h/cpp   # C++ FFI wrapper
+│   │   └── KeycodeMap.h       # X11/Wayland keysym → engine keycode
+│   ├── data/                  # Fcitx5 addon + input method conf
+│   ├── scripts/               # build / install / package / test / CLI
+│   ├── tests/                 # gtest, installer, e2e Wayland
+│   └── CMakeLists.txt
+├── scripts/                   # dict tests, release notes, setup
+├── docs/                      # This folder
+└── Makefile
 ```
 
 ## Development Workflow
@@ -159,11 +74,10 @@ make install     # Copy app to /Applications
 ### 1. Initial Setup
 
 ```bash
-# First-time setup
-git clone https://github.com/khaphanspace/gonhanh.org
-cd gonhanh.org
-make setup       # Installs rust targets (aarch64 + x86_64)
+git clone https://github.com/tungmv/hyprkey
+cd hyprkey
 make test        # Verify setup (runs cargo test)
+make build       # Build core + addon
 ```
 
 ### 2. Making Changes
@@ -175,301 +89,159 @@ make test        # Verify setup (runs cargo test)
 vim core/src/engine/mod.rs
 
 # Test changes
-cargo test -p core
+cargo test --manifest-path core/Cargo.toml
 
-# Test specific module
-cargo test -p core engine::
+# Test a specific module
+cargo test --manifest-path core/Cargo.toml engine::
 
 # See test output
-cargo test -p core -- --nocapture --test-threads=1
+cargo test --manifest-path core/Cargo.toml -- --nocapture --test-threads=1
 ```
 
-#### Swift UI Changes
+#### C++ Addon Changes
 
 ```bash
-# Edit platforms/macos/*.swift files
-vim platforms/macos/SettingsView.swift
+# Edit platforms/linux/src/*.cpp / *.h
+vim platforms/linux/src/Engine.cpp
 
-# Build to see changes
-make macos
-
-# Run app from command line
-open platforms/macos/build/Release/GoNhanh.app
-
-# Or open in Xcode
-open platforms/macos/GoNhanh.xcodeproj
+# Rebuild + run the addon tests
+./platforms/linux/scripts/test.sh
 ```
+
+The addon is a thin layer: it maps keysyms, calls the Rust engine over FFI,
+and commits text through Fcitx5. Keep logic in the engine when possible.
 
 ### 3. Code Quality
 
 ```bash
 # Format Rust code
-cd core && cargo fmt --all
+make format
 
 # Check for issues
-cd core && cargo clippy --all -- -D warnings
-
-# Full lint pass
 make lint
-```
 
-### 4. Testing Before Commit
-
-```bash
-# Run full test suite
-make test
-
-# If tests pass, ready to commit
-git add .
-git commit -m "feat: add new feature"
-```
-
-## Testing Strategy
-
-### Test Categories
-
-| Category        | File                    | Count | Focus                                      |
-| --------------- | ----------------------- | ----- | ------------------------------------------ |
-| **Basic**       | `basic_test.rs`         | 40+   | Single keystrokes, character conversions   |
-| **Words**       | `word_test.rs`          | 50+   | Full Vietnamese words (all input methods)  |
-| **Sentences**   | `sentence_test.rs`      | 20+   | Multi-word typing sequences                |
-| **Behavior**    | `behavior_test.rs`      | 20+   | User interactions (backspace, corrections) |
-| **Real Issues** | `common_issues_test.rs` | 15+   | Chrome autocomplete, Excel tone loss       |
-| **Edge Cases**  | `edge_cases_test.rs`    | 15+   | Boundary conditions, buffer limits         |
-
-### Running Tests
-
-```bash
-# Run all tests (default)
-make test
-
-# Run with verbose output
-cargo test -p core -- --nocapture
-
-# Run specific test file
-cargo test -p core --test word_test
-
-# Run specific test
-cargo test -p core vni_delayed_d_input
-
-# Run with logging enabled
-RUST_LOG=debug cargo test -p core -- --nocapture
-
-# Run single-threaded (useful for debugging)
-cargo test -p core -- --test-threads=1 --nocapture
-
-# Run and stop on first failure
-cargo test -p core -- --test-threads=1
-```
-
-### Writing New Tests
-
-Example test structure:
-
-```rust
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn test_telex_basic() {
-        let result = type_text("hello", Method::Telex);
-        assert_eq!(result, "hello");
-    }
-
-    #[test]
-    fn test_vni_tone() {
-        let result = type_text("a1", Method::Vni);
-        assert_eq!(result, "á");
-    }
-}
+# Full test pass
+make test && make test-linux
 ```
 
 ## Building
 
-### Build Rust Core Only
+### Rust core only
 
 ```bash
-make core
+cargo build --manifest-path core/Cargo.toml --release
 
-# Output location
-ls -la platforms/macos/libgonhanh_core.a
-
-# Verify it's universal (arm64 + x86_64)
-lipo -info platforms/macos/libgonhanh_core.a
-# Output: Architectures in the fat file are: x86_64 arm64
+# Output
+ls -la core/target/release/libhyprkey_core.so
 ```
 
-### Build macOS App
-
-```bash
-# Requires core library to exist
-make macos
-
-# Output location
-ls -la platforms/macos/build/Release/GoNhanh.app
-
-# Get app size
-du -sh platforms/macos/build/Release/GoNhanh.app
-# ~3-5 MB for the app bundle
-```
-
-### Full Release Build
-
-```bash
-# Build + test + package
-make build
-
-# Then open in Finder
-open platforms/macos/build/Release/
-```
-
-### Linux Fcitx5 addon
-
-Run these commands on Linux with the dependencies listed in
-[`platforms/linux/README.md`](../platforms/linux/README.md):
+### Fcitx5 addon
 
 ```bash
 ./platforms/linux/scripts/build.sh
-./platforms/linux/scripts/test.sh
-bash platforms/linux/scripts/package.sh dev ./gonhanh-linux.tar.gz
+
+# Output
+ls -la platforms/linux/build/hyprkey.so
 ```
 
-The package script verifies the canonical `gonhanh-linux/` archive layout used
-by the public installer and release workflows.
+### Release tarball
+
+```bash
+make package
+
+# Output
+ls -la platforms/linux/hyprkey-linux.tar.gz
+```
+
+The package script verifies the `hyprkey-linux/` archive layout used by the
+public installer and release workflows.
+
+## Testing
+
+| Layer | Command | Covers |
+| ----- | ------- | ------ |
+| Rust unit + integration | `make test` | Engine pipeline, dictionaries, regressions |
+| Dictionaries | `make test-dict` | VN 100%, EN 97% thresholds |
+| C++ unit (gtest) | `make test-linux` | Keycode map, FFI UTF-8 conversions |
+| Headless engine | `ctest --test-dir platforms/linux/build -R headless` | Addon really loaded by Fcitx5 |
+| Installer | `bash platforms/linux/tests/InstallerTest.sh` | Idempotent install/uninstall |
+| End-to-end Wayland | `make test-e2e` | Real client, real preedit/commit |
+
+The headless and e2e tests need a working Fcitx5 installation; everything else
+runs anywhere.
 
 ## Debugging
 
-### Rust Core Debugging
+### Rust core
 
 ```bash
-# Run test with debug output
-RUST_LOG=debug cargo test -p core -- --nocapture
-
-# Attach to test in debugger
-lldb -- cargo test -p core
-
-# Inside lldb
-(lldb) run
-(lldb) break set -n test_name
-(lldb) continue
+RUST_LOG=debug cargo test --manifest-path core/Cargo.toml -- --nocapture
+lldb -- cargo test --manifest-path core/Cargo.toml
 ```
 
-### macOS App Debugging
-
-#### Method 1: Console.app
+### Fcitx5 addon
 
 ```bash
-# 1. Build app
-make macos
+# Watch the addon log category
+journalctl --user -u omarchy-fcitx5 -f
 
-# 2. Run it
-open platforms/macos/build/Release/GoNhanh.app
-
-# 3. Open Console.app and filter by "GoNhanh"
-# Look for debug messages, errors
+# Or run fcitx5 in the foreground
+fcitx5 -d -r --replace 2>&1 | grep -i hyprkey
 ```
 
-#### Method 2: Xcode Debugging
-
-```bash
-# 1. Open project in Xcode
-open platforms/macos/GoNhanh.xcodeproj
-
-# 2. Edit scheme to use Release build
-# (Xcode menu → Product → Scheme → Edit Scheme)
-
-# 3. Set breakpoints in Swift code
-
-# 4. Run with debugger (Cmd+R)
-
-# 5. Inspect variables, step through code
-```
-
-#### Method 3: System Events
-
-```bash
-# Watch keyboard events with system profiler
-log stream --predicate 'eventMessage contains "GoNhanh"'
-```
+The addon logs under the `hyprkey` Fcitx5 log category
+(`FCITX_LOG_RULES='fcitx5.hyprkey=5'` for debug).
 
 ### Common Debugging Tasks
 
-**"Keyboard hook not working"**
+**"Addon not listed in fcitx5-configtool"**
 
 ```bash
-# Check if app has Accessibility permission
-# System Settings → Privacy & Security → Accessibility
-# App should be listed there
-
-# Try granting manually
-tccutil reset Accessibility
-# Then grant permission again by running app
+# Addon dir must be advertised to Fcitx5
+echo "$FCITX_ADDON_DIRS"
+ls ~/.local/share/fcitx5/addon/hyprkey.conf
+ls ~/.local/lib/fcitx5/hyprkey.so
 ```
 
-**"Library not found" during macOS build**
+Re-run `./platforms/linux/scripts/install.sh` and log in again so the session
+environment is reloaded.
+
+**"Library not found" at runtime**
 
 ```bash
-# Rebuild core library
-make core
-
-# Verify file exists and is readable
-ls -la platforms/macos/libgonhanh_core.a
-file platforms/macos/libgonhanh_core.a
+# Addon links against libhyprkey_core.so
+ldd ~/.local/lib/fcitx5/hyprkey.so | grep hyprkey_core
 ```
+
+Build the Rust core before the addon (`make build` does both).
 
 **"Test failures after Rust update"**
 
 ```bash
 make clean
-make setup
 make test
 ```
 
 ## Code Standards
 
-### Rust Code Style
+### Rust
 
-- **Formatting**: `cargo fmt` (enforced)
+- **Formatting**: `cargo fmt` (enforced by CI)
 - **Linting**: `cargo clippy -- -D warnings` (no warnings)
 - **Testing**: All changes require passing test suite
-- **Documentation**: Add doc comments for public API
+- **Documentation**: Doc comments for public API
+- **Zero dependencies** in the production core
 
-```rust
-/// Process Vietnamese keystroke
-///
-/// # Arguments
-/// * `key` - macOS virtual key code
-/// * `caps` - Caps Lock state
-///
-/// # Returns
-/// Result struct with output characters and action
-pub fn ime_key(key: u16, caps: bool, ctrl: bool) -> *mut Result {
-    // Implementation
-}
-```
+### C++ (addon)
 
-### Swift Code Style
-
-- **Formatting**: Xcode default (auto-format on save)
-- **Naming**: Swift convention (camelCase for vars/functions, PascalCase for types)
-- **Safety**: Use optional types, avoid force unwrap except where safe
-
-```swift
-// Good: proper error handling
-if let result = ime_key(key: key, caps: capsLock, ctrl: false) {
-    processResult(result)
-} else {
-    NSLog("IME processing failed")
-}
-
-// Avoid: force unwrap
-let result = ime_key(...)! // ❌ Don't do this
-```
+- **Standard**: C++20
+- **Warnings**: `-Wall -Wextra -Wpedantic` must stay clean
+- **Scope**: No Vietnamese linguistics logic — that belongs in `core/`
+- **FFI**: Keep `ImeResult` layout assertions in `RustBridge.h` intact
 
 ### Commit Messages
 
-Follow conventional commits format:
+Conventional commits:
 
 ```
 feat: add tone repositioning for complex vowels
@@ -485,61 +257,29 @@ chore: update dependencies
 
 ### Build Issues
 
-| Problem                                        | Solution                                                   |
-| ---------------------------------------------- | ---------------------------------------------------------- |
-| "No such file or directory: libgonhanh_core.a" | Run `make core` first                                      |
-| "Failed to find Xcode"                         | Install Xcode from App Store, run `xcode-select --install` |
-| "Rust target not found"                        | Run `make setup` to install targets                        |
-| "Permission denied" on scripts                 | Run `chmod +x scripts/**/*.sh`                             |
-
-### Test Issues
-
-| Problem                                 | Solution                                                    |
-| --------------------------------------- | ----------------------------------------------------------- |
-| "Test panic"                            | Run with `--nocapture` to see output                        |
-| "All tests pass locally but fail on CI" | Check Rust version with `rustc --version`, may need upgrade |
-| "Timeout during test"                   | Run with `--test-threads=1` to reduce parallelism           |
-| "Memory leak reports"                   | Normal for IME, using Valgrind: `valgrind --leak-check=no`  |
+| Problem                              | Solution                                            |
+| ------------------------------------ | --------------------------------------------------- |
+| `Fcitx5Core` not found by CMake      | Install `libfcitx5core-dev` / `fcitx5-devel`        |
+| `xkbcommon-keysyms.h` missing        | Install `libxkbcommon-dev`                          |
+| `GTest` not found                    | Install `libgtest-dev`, or configure with `-DBUILD_TESTS=OFF` |
+| Rust library not found while building | Run `cargo build --release` in `core/` first       |
 
 ### Runtime Issues
 
-| Problem                         | Solution                                          |
-| ------------------------------- | ------------------------------------------------- |
-| IME not typing anything         | Check Accessibility permission in System Settings |
-| IME enabled but slow to respond | Check CPU usage, may need Accessibility reauth    |
-| Keyboard hook crashes app       | Update Xcode: `xcode-select --install`            |
-| Settings not saving             | Check ~/Library/Preferences/ for plist file       |
-
-## Performance Profiling
-
-### Profiling Build Time
-
-```bash
-# See which files take longest to compile
-cargo build -p core --timings
-
-# Profile individual tests
-time cargo test -p core
-```
-
-### Profiling Runtime Performance
-
-```bash
-# Use Instruments.app (in Xcode)
-# 1. Open Xcode
-# 2. Xcode → Open Developer Tool → Instruments
-# 3. Select "Time Profiler"
-# 4. Attach to GoNhanh process
-# 5. Record and analyze
-```
+| Problem                          | Solution                                                  |
+| -------------------------------- | --------------------------------------------------------- |
+| Addon not in Fcitx5 config tool  | Re-run install, then log out/in                           |
+| Typing English, no Vietnamese    | `hk on`, or check `fcitx5-remote -n`                      |
+| No Vietnamese in one app only    | Check the app's IM module (`GTK_IM_MODULE`/`QT_IM_MODULE`) |
+| Text duplicated on fast typing   | Report with the app name and typing speed                 |
 
 ## Contributing
 
 1. **Fork** the repository
 2. **Create feature branch**: `git checkout -b feat/my-feature`
 3. **Make changes** and add tests
-4. **Run tests**: `make test`
-5. **Format code**: `make lint`
+4. **Run tests**: `make test && make test-linux`
+5. **Format code**: `make format && make lint`
 6. **Commit**: Follow conventional commits
 7. **Push** to your fork
 8. **Create Pull Request** with description
@@ -551,49 +291,45 @@ See [CONTRIBUTING.md](../CONTRIBUTING.md) for detailed guidelines.
 Releases are automated via GitHub Actions:
 
 ```bash
-# 1. Prepare release
-# Update version in Cargo.toml and Info.plist
-
-# 2. Create git tag
+# 1. Create git tag
 git tag v1.2.3
 
-# 3. Push to trigger CI/CD
+# 2. Push to trigger CI/CD
 git push origin v1.2.3
 
-# 4. GitHub Actions automatically:
-#    - Runs full test suite
-#    - Builds release binaries
-#    - Creates DMG installer
-#    - Publishes release
+# 3. GitHub Actions automatically:
+#    - Runs the Rust and addon test suites
+#    - Builds and packages hyprkey-linux.tar.gz
+#    - Smoke-tests the packaged installer
+#    - Publishes the release
 ```
+
+`make release`, `make release-minor` and `make release-major` automate the tag
+and release-note steps.
 
 ## Useful Commands Reference
 
 ```bash
 # Development
-make setup          # First-time setup
-make test           # Run tests
-make lint           # Format & lint
-make build          # Full build
+make test           # Rust tests
+make test-linux     # Addon tests (gtest + installer)
+make test-dict      # Dictionary thresholds
+make test-e2e       # Wayland end-to-end
+make format         # cargo fmt
+make lint           # cargo clippy
+make build          # Core + addon
 make clean          # Clean artifacts
 
-# Building
-make core           # Build Rust core
-make macos          # Build macOS app
-make install        # Install to /Applications
-
-# Debugging
-cargo test -- --nocapture
-RUST_LOG=debug cargo test
-open platforms/macos/build/Release/GoNhanh.app
-
-# Code quality
-cargo fmt
-cargo clippy
+# Install
+make install        # Build + install for current user
+make uninstall      # Remove user-local install
+make package        # Release tarball
 ```
 
 ## Related Documentation
 
-- System Architecture: [`docs/system-architecture.md`](architecture.md)
+- System Architecture: [`docs/system-architecture.md`](system-architecture.md)
+- Core engine algorithm: [`docs/core-engine-algorithm.md`](core-engine-algorithm.md)
+- Validation rules: [`docs/validation-algorithm.md`](validation-algorithm.md)
 - Vietnamese language system: [`docs/vietnamese-language-system.md`](vietnamese-language-system.md)
-- Common issues & fixes: [`docs/common-issues.md`](common-issues.md)
+- Common issues: [`docs/common-issues.md`](common-issues.md)

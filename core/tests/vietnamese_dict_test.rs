@@ -1,8 +1,8 @@
 //! Test Vietnamese dictionary coverage.
 //! Target: 100% pass rate for Vietnamese words across all input methods.
 
-use gonhanh_core::engine::Engine;
-use gonhanh_core::utils::type_word;
+use hyprkey_core::engine::Engine;
+use hyprkey_core::utils::type_word;
 use std::fs::File;
 use std::io::Write;
 

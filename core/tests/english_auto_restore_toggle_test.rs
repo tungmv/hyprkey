@@ -2,8 +2,8 @@
 //! Verifies that when feature is OFF, NO auto-restore happens
 //! and when ON, all auto-restore patterns work correctly.
 
-use gonhanh_core::engine::Engine;
-use gonhanh_core::utils::type_word;
+use hyprkey_core::engine::Engine;
+use hyprkey_core::utils::type_word;
 
 // =============================================================================
 // HELPER FUNCTIONS

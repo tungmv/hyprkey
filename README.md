@@ -1,198 +1,130 @@
 <h1 align="center">
-  <img src="assets/logo.png" alt="Gõ Nhanh Logo" width="128" height="128"><br>
-  Gõ Nhanh
+  <img src="assets/logo.png" alt="HyprKey Logo" width="128" height="128"><br>
+  HyprKey
 </h1>
 
 <p align="center">
-  <a href="https://unikorn.vn/p/gonhanh?ref=gonhanh" target="_blank"><img src="https://unikorn.vn/api/widgets/badge/gonhanh?theme=dark" alt="Gõ Nhanh trên Unikorn.vn" width="250" height="54" /></a>
-  <a href="https://launch.j2team.dev/products/go-nhanh?ref=gonhanh" target="_blank"><img src="https://launch.j2team.dev/badge/go-nhanh/dark" alt="Gõ Nhanh on J2TEAM Launch" width="250" height="54" /></a>
-</p>
-
-<p align="center">
-  <img src="https://img.shields.io/github/downloads/khaphanspace/gonhanh.org/total?label=Downloads" />
   <img src="https://img.shields.io/badge/License-BSD--3--Clause-blue.svg" alt="License: BSD-3-Clause">
-  <img src="https://img.shields.io/badge/Platform-macOS-000000?logo=apple&logoColor=white" />
   <img src="https://img.shields.io/badge/Platform-Linux-FCC624?logo=linux&logoColor=black" />
 </p>
 
 <p align="center">
-  <strong>Bộ gõ tiếng Việt miễn phí, nhanh, ổn định cho macOS.</strong><br>
+  <strong>Bộ gõ tiếng Việt miễn phí, nhanh, ổn định cho Linux.</strong><br>
   Cài là dùng. Không quảng cáo. Không thu thập dữ liệu.
 </p>
 
-<p align="center">
-  <img src="assets/screenshot.png" alt="Gõ Nhanh Light Mode" width="100%">
-</p>
-
 ---
-
-## 🌟 Contributors
-
-<table>
-  <tr>
-    <td><a href="CONTRIBUTORS.md#-sponsors"><b>💖 Sponsors (15)</b></a></td>
-    <td align="center"><a href="https://github.com/blueberry6401"><img src="https://avatars.githubusercontent.com/u/7337535?v=4" width="40" style="border-radius:50%"/><br/><sub>blueberry6401</sub></a></td>
-    <td align="center"><a href="https://github.com/nguyenvulong"><img src="https://avatars.githubusercontent.com/u/1311412?v=4" width="40" style="border-radius:50%"/><br/><sub>nguyenvulong</sub></a></td>
-    <td align="center"><a href="https://github.com/nguyencaokyvn"><img src="https://avatars.githubusercontent.com/u/2754877?v=4" width="40" style="border-radius:50%"/><br/><sub>nguyencaokyvn</sub></a></td>
-    <td align="center"><a href="https://github.com/kientux"><img src="https://avatars.githubusercontent.com/u/4200743?v=4" width="40" style="border-radius:50%"/><br/><sub>kientux</sub></a></td>
-    <td align="center"><a href="https://github.com/tuandev-nv"><img src="https://avatars.githubusercontent.com/u/6220969?v=4" width="40" style="border-radius:50%"/><br/><sub>tuandev-nv</sub></a></td>
-  </tr>
-  <tr>
-    <td><a href="CONTRIBUTORS.md#-code-contributors"><b>💻 Code (6)</b></a></td>
-    <td align="center"><a href="https://github.com/khaphanspace"><img src="https://avatars.githubusercontent.com/u/16458012?v=4" width="40" style="border-radius:50%"/><br/><sub>khaphanspace</sub></a></td>
-    <td align="center"><a href="https://github.com/tuananhht94"><img src="https://avatars.githubusercontent.com/u/4498336?v=4" width="40" style="border-radius:50%"/><br/><sub>tuananhht94</sub></a></td>
-    <td align="center"><a href="https://github.com/brotherbui"><img src="https://avatars.githubusercontent.com/u/80878082?v=4" width="40" style="border-radius:50%"/><br/><sub>brotherbui</sub></a></td>
-    <td align="center"><a href="https://github.com/sonnh-uit"><img src="https://avatars.githubusercontent.com/u/62142647?v=4" width="40" style="border-radius:50%"/><br/><sub>sonnh-uit</sub></a></td>
-    <td align="center"><a href="https://github.com/oornasp"><img src="https://avatars.githubusercontent.com/u/16114639?v=4" width="40" style="border-radius:50%"/><br/><sub>oornasp</sub></a></td>
-  </tr>
-  <tr>
-    <td><a href="CONTRIBUTORS.md#-cộng-đồng"><b>💬 Cộng đồng (144)</b></a></td>
-    <td align="center"><a href="https://github.com/ducfilan"><img src="https://avatars.githubusercontent.com/u/1677524?v=4" width="40" style="border-radius:50%"/><br/><sub>ducfilan</sub></a></td>
-    <td align="center"><a href="https://github.com/m0n99"><img src="https://avatars.githubusercontent.com/u/62840357?v=4" width="40" style="border-radius:50%"/><br/><sub>m0n99</sub></a></td>
-    <td align="center"><a href="https://github.com/voquanghoa"><img src="https://avatars.githubusercontent.com/u/10450325?v=4" width="40" style="border-radius:50%"/><br/><sub>voquanghoa</sub></a></td>
-    <td align="center"><a href="https://github.com/meichengg"><img src="https://avatars.githubusercontent.com/u/25204246?v=4" width="40" style="border-radius:50%"/><br/><sub>meichengg</sub></a></td>
-    <td align="center"><a href="https://github.com/tuantmtb"><img src="https://avatars.githubusercontent.com/u/9003486?v=4" width="40" style="border-radius:50%"/><br/><sub>tuantmtb</sub></a></td>
-  </tr>
-</table>
-
-Xem danh sách đầy đủ tại [CONTRIBUTORS.md](CONTRIBUTORS.md).
-
----
-
-## 📥 Tải về & Cài đặt
-
-### 🍺 Homebrew (macOS - Khuyến nghị)
-
-```bash
-brew install --cask gonhanh
-```
-
-> **Cập nhật:** App tự động kiểm tra phiên bản mới mỗi 24h. Hoặc dùng `brew upgrade --cask gonhanh`.
-
-### 📦 Tải thủ công
-
-|  Nền tảng   | Trạng thái  |                                               Tải xuống                                                | Hướng dẫn                                |
-| :---------: | :---------: | :----------------------------------------------------------------------------------------------------: | :--------------------------------------- |
-|  **macOS**  | ✅ Sẵn sàng | [📥 Tải GoNhanh.dmg](https://github.com/khaphanspace/gonhanh.org/releases/latest/download/GoNhanh.dmg) | [Xem hướng dẫn](docs/install-macos.md)   |
-| **Linux x86_64** | 🧪 Beta | [📥 Tải gonhanh-linux.tar.gz](https://github.com/khaphanspace/gonhanh.org/releases/latest/download/gonhanh-linux.tar.gz) | [Xem hướng dẫn](docs/install-linux.md) |
-| **Windows** |   🧪 Beta   |                                                   —                                                    | [Xem hướng dẫn](docs/install-windows.md) |
-
-<details>
-<summary><strong>⚠️ macOS: App không mở được?</strong></summary>
-
-```bash
-# Chạy lệnh này trong Terminal sau khi kéo app vào Applications
-xattr -cr /Applications/GoNhanh.app
-```
-
-Sau đó: **System Settings → Privacy & Security → Accessibility → Bật GoNhanh**
-
-</details>
-
-<details>
-<summary><strong>⚠️ Bị nuốt chữ khi dùng Claude Code trong IDE (VS Code, Cursor, Windsurf...)?</strong></summary>
-
-1. **Menu bar** → icon Gõ Nhanh → **Cài đặt** → tab **Nâng cao**
-2. Phần "Tuỳ chỉnh theo ứng dụng" → nhấn **+** → chọn IDE đang dùng
-3. Kéo thanh **Delay** sang phải → **"Rất cao"** (tím)
-4. Tự động lưu, xong.
-
-> Mỗi máy, mỗi IDE có độ trễ phản hồi khác nhau, hãy tuỳ chỉnh mức delay cho phù hợp.
-
-</details>
 
 ## ✨ Tính năng
 
-### 🔥 Highlight
-
-- 🔍 **Fix lỗi Chrome/Spotlight/Arc/Claude Code/JetBrains** - Tự động sửa dính chữ trong address bar, thanh tìm kiếm, Arc history
-- 🔤 **Auto-restore tiếng Anh** — Gõ `text` `expect` `user` `push` `sort` → tự khôi phục khi nhấn space. [Xem chi tiết ↓](#-auto-restore-tiếng-anh)
-- ⎋ **Gõ ESC tự khôi phục** — Gõ `user` → `úẻ` → nhấn **ESC** → `user`. Không cần tắt bộ gõ khi gõ tiếng Anh!
-- 🧠 **Chuyển chế độ thông minh** — Tự nhớ ON/OFF cho từng app. Code trên VS Code (tắt) → Chat trên Slack (bật) → tự chuyển
-- 🔄 **Tự động theo input source** — Dùng tiếng Nhật, Hàn, Trung... → Gõ Nhanh tự tắt. Chuyển về tiếng Anh → tự bật lại
-- ⚡ **Siêu nhanh** — <10ms latency · ~20MB RAM. Hỗ trợ đa nền tảng trên cùng một engine
-
-<p align="center">
-  <video src="https://github.com/user-attachments/assets/957ec6c6-d6df-4ca9-9161-0a1bb6cf98ce" width="100%"></video>
-</p>
-
-### 📋 Đầy đủ
-
-- ⌨️ **Telex & VNI** — Chọn kiểu gõ quen thuộc
-- 🎯 **Đặt dấu chuẩn** — Tự động theo [quy tắc mới](https://vi.wikipedia.org/wiki/Quy_t%E1%BA%AFc_%C4%91%E1%BA%B7t_d%E1%BA%A5u_thanh_c%E1%BB%A7a_ch%E1%BB%AF_Qu%E1%BB%91c_ng%E1%BB%AF): `hoà`, `khoẻ`, `thuỷ`
-- 🔠 **Tự viết hoa đầu câu** — Gõ `ok.` Space `b` → `B` hoa. Hỗ trợ `.` `!` `?` và Enter
+- ⚡ **Siêu nhanh** — xử lý mỗi phím dưới 1ms, engine lõi Rust, ~20MB RAM
+- ⌨️ **Telex & VNI** — chọn kiểu gõ quen thuộc, đổi bằng `hk telex` / `hk vni`
+- 🎯 **Đặt dấu chuẩn** — tự động theo [quy tắc mới](https://vi.wikipedia.org/wiki/Quy_t%E1%BA%AFc_%C4%91%E1%BA%B7t_d%E1%BA%A5u_thanh_c%E1%BB%A7a_ch%E1%BB%AF_Qu%E1%BB%91c_ng%E1%BB%AF): `hoà`, `khoẻ`, `thuỷ`
+- 🔤 **Auto-restore tiếng Anh** — gõ `text`, `expect`, `user`, `push`, `sort` → tự khôi phục khi nhấn space
+- ⎋ **Gõ ESC tự khôi phục** — gõ `user` → `úẻ` → nhấn **ESC** → `user`
+- 🔠 **Tự viết hoa đầu câu** — gõ `ok.` Space `b` → `B` hoa
 - ✂️ **Gõ tắt** — `vn` → `Việt Nam`, `ko` → `không`
-- 🔌 **Mọi app** — Claude Code, VS Code, Zed, Chrome, Notion, Terminal, Ghostty...
-- 🌗 **Dark/Light** — Theo hệ thống
-- 💻 **Đa nền tảng** — macOS, Linux, Windows (beta)
+- 🔌 **Mọi app** — Chrome, VS Code, Zed, Notion, Telegram, Ghostty, Kitty, foot
+- 🛡️ **Không gọi mạng** — offline hoàn toàn, không telemetry, không tài khoản
 
-### 🛡️ Cam kết "Ba Không"
+### 🧩 Vì sao là Fcitx5 addon
 
-- 🚫 **Không thu phí** — Miễn phí mãi mãi, không bản Pro
-- 🚫 **Không quảng cáo** — Không popup, không làm phiền
-- 🚫 **Không theo dõi** — Offline 100%, mã nguồn mở
+HyprKey là addon cho Fcitx5, không phải app chặn phím riêng. Nghĩa là:
+
+- Chạy trên cả Wayland và X11 mà không cần quyền đặc biệt
+- Không có preedit gạch chân: chữ được commit thẳng vào ô nhập
+- Sống chung được với bàn phím Nhật, Hàn, Trung trong cùng một profile Fcitx5
+- Cài/gỡ bằng script, giữ nguyên các input method khác đang có
+
+---
+
+## 📥 Cài đặt
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/tony/hyprkey/main/scripts/setup/linux.sh | bash
+```
+
+Sau khi cài:
+
+1. Đăng xuất rồi đăng nhập lại để desktop nạp Fcitx5 (nếu Fcitx5 chưa chạy).
+2. `source ~/.profile` để dùng lệnh `hk` ngay trong terminal hiện tại.
+3. `hk on` để chọn HyprKey.
+
+Hoặc build từ source:
+
+```bash
+git clone https://github.com/tony/hyprkey
+cd hyprkey
+./platforms/linux/scripts/build.sh
+./platforms/linux/scripts/install.sh
+```
+
+Chi tiết: [docs/install-linux.md](docs/install-linux.md)
+
+## 🎛️ Dùng hằng ngày
+
+| Lệnh | Chức năng |
+|------|-----------|
+| `hk` hoặc `hk toggle` | Bật/tắt riêng HyprKey |
+| `hk on` | Chọn và bật HyprKey |
+| `hk off` | Tắt HyprKey nếu đang được chọn |
+| `hk telex` / `hk vni` | Đổi kiểu gõ |
+| `hk status` | Xem trạng thái HyprKey và input method hiện tại |
+| `hk update` | Cài bản mới nhất |
+| `hk uninstall` | Gỡ HyprKey, giữ nguyên input method khác |
+| `hk version` | Xem phiên bản |
+
+Phím chuyển input method mặc định của Fcitx5 là `Ctrl + Space`.
 
 ---
 
 ## 🔤 Auto-restore tiếng Anh
 
-Khi gõ tiếng Anh bằng Telex, một số chữ cái bị nhận nhầm thành dấu tiếng Việt (`s` → sắc, `w` → ư...). **Gõ Nhanh tự động khôi phục** khi nhấn **Space**.
+Khi gõ tiếng Anh bằng Telex, một số chữ cái bị nhận nhầm thành dấu tiếng Việt (`s` → sắc, `w` → ư...). **HyprKey tự động khôi phục** khi nhấn **Space**.
 
-### 📝 So sánh: macOS Telex vs Gõ Nhanh
-
-| Gõ         | macOS Telex | Gõ Nhanh      |
+| Gõ         | Telex thuần | HyprKey       |
 | :--------- | :---------- | :------------ |
 | `text `    | `têt ` ❌   | `text ` ✅    |
-| `expect `  | `ễpct ` ❌  | `expect ` ✅  |
-| `perfect ` | `pềct ` ❌  | `perfect ` ✅ |
+| `expect `  | `ễpct ` ❌  | `expect ` ✅ |
 | `with `    | `ưith ` ❌  | `with ` ✅    |
 | `tesla `   | `téla ` ❌  | `tesla ` ✅   |
 | `luxury `  | `lủuy ` ❌  | `luxury ` ✅  |
 | `case `    | `cáe ` ❌   | `case ` ✅    |
-| `wow `     | `ươ ` ❌    | `wow ` ✅     |
 
 ### ⚠️ Giới hạn
 
-Một số từ tiếng Anh tạo ra cấu trúc **hợp lệ tiếng Việt** nên không thể tự nhận diện:
+Một số từ tiếng Anh tạo ra cấu trúc **hợp lệ tiếng Việt** nên không thể tự nhận diện: `mix` → `mĩ`, `box` → `bõ`, `six` → `sĩ`.
 
-| Từ Anh | Kết quả Telex | Lý do        |
-| :----- | :------------ | :----------- |
-| `mix`  | `mĩ`          | M + ĩ hợp lệ |
-| `box`  | `bõ`          | B + õ hợp lệ |
-| `six`  | `sĩ`          | S + ĩ hợp lệ |
-
-**Giải pháp:** Nhấn **ESC** sau khi gõ để khôi phục, hoặc tắt bộ gõ tạm thời (⌘+Space).
+**Giải pháp:** Nhấn **ESC** sau khi gõ để khôi phục.
 
 ---
 
-## ❤️‍🔥 Động lực
+## 🔧 Kiến trúc
 
-Tôi (**Kha Phan**) bắt đầu dự án này vì các bộ gõ hiện tại thường xuyên gặp lỗi khi tôi làm việc với **Claude Code**.
+```
+Bàn phím
+   ↓
+Fcitx5 (addon C++)
+   ↓
+HyprKey engine (Rust core, FFI)
+   ↓
+Commit chữ vào ô nhập
+```
 
-Từ nhu cầu giải quyết vấn đề cá nhân, Gõ Nhanh được phát triển thành một sản phẩm hoàn thiện dành tặng cộng đồng. Đây cũng là sự tiếp nối và kế thừa từ **UniKey**, **OpenKey** và **EVKey**.
+- `core/` — engine Rust thuần, không phụ thuộc crate ngoài, có FFI C ổn định
+- `platforms/linux/` — addon Fcitx5: keycode map, cầu FFI, cài đặt, CLI, test
+- `docs/` — thuật toán xử lý, kiểm tra âm tiết, kiến trúc hệ thống
 
-Hy vọng Gõ Nhanh góp phần truyền cảm hứng cho cộng đồng mã nguồn mở tại Việt Nam.
+Tài liệu kỹ thuật:
 
-Nếu các bạn thấy phần mềm hữu ích có thể [ủng hộ tôi tại đây](https://github.com/sponsors/khaphanspace).
-
----
-
-## 🔧 Tài liệu kỹ thuật
-
-- [Hướng dẫn phát triển](docs/development.md) — Build, test, contribute
-- [Kiến trúc hệ thống](docs/system-architecture.md) — FFI, luồng dữ liệu, app compatibility
-- [Thuật toán xử lý](docs/core-engine-algorithm.md) — Pipeline 7 giai đoạn
-- [Quy tắc kiểm tra âm tiết](docs/validation-algorithm.md) — 5 quy tắc kiểm tra âm tiết
-- [Hệ thống chữ viết tiếng Việt & Phương pháp gõ](docs/vietnamese-language-system.md) — Cơ sở ngôn ngữ học
-
----
-
-## ⭐ Star History
-
-[![Star History Chart](https://star-history.dera.page/svg?repos=khaphanspace/gonhanh.org&type=Timeline&legend=bottom-right)](https://star-history.dera.page/#khaphanspace/gonhanh.org&type=Timeline&legend=bottom-right)
+- [Hướng dẫn phát triển](docs/development.md)
+- [Kiến trúc hệ thống](docs/system-architecture.md)
+- [Thuật toán xử lý](docs/core-engine-algorithm.md)
+- [Quy tắc kiểm tra âm tiết](docs/validation-algorithm.md)
+- [Hệ thống chữ viết tiếng Việt & phương pháp gõ](docs/vietnamese-language-system.md)
 
 ---
 
 ## 📄 License
 
-Copyright © 2025 Gõ Nhanh Contributors. [BSD-3-Clause](LICENSE).
+Copyright © 2025 HyprKey Contributors. [BSD-3-Clause](LICENSE).

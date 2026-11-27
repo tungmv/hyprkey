@@ -1,5 +1,5 @@
 // Unit tests for KeycodeMap.h
-// Tests X11/Wayland keysym to macOS keycode mapping
+// Tests X11/Wayland keysym to engine keycode mapping
 
 #include <gtest/gtest.h>
 #include "../src/KeycodeMap.h"
@@ -12,40 +12,40 @@ using namespace KeycodeMap;
 
 TEST(KeycodeMapTest, LowercaseLetters) {
     // Test all lowercase letters map correctly
-    EXPECT_EQ(keysymToMacKeycode(XKB_KEY_a), MacKey::A);
-    EXPECT_EQ(keysymToMacKeycode(XKB_KEY_b), MacKey::B);
-    EXPECT_EQ(keysymToMacKeycode(XKB_KEY_c), MacKey::C);
-    EXPECT_EQ(keysymToMacKeycode(XKB_KEY_d), MacKey::D);
-    EXPECT_EQ(keysymToMacKeycode(XKB_KEY_e), MacKey::E);
-    EXPECT_EQ(keysymToMacKeycode(XKB_KEY_f), MacKey::F);
-    EXPECT_EQ(keysymToMacKeycode(XKB_KEY_g), MacKey::G);
-    EXPECT_EQ(keysymToMacKeycode(XKB_KEY_h), MacKey::H);
-    EXPECT_EQ(keysymToMacKeycode(XKB_KEY_i), MacKey::I);
-    EXPECT_EQ(keysymToMacKeycode(XKB_KEY_j), MacKey::J);
-    EXPECT_EQ(keysymToMacKeycode(XKB_KEY_k), MacKey::K);
-    EXPECT_EQ(keysymToMacKeycode(XKB_KEY_l), MacKey::L);
-    EXPECT_EQ(keysymToMacKeycode(XKB_KEY_m), MacKey::M);
-    EXPECT_EQ(keysymToMacKeycode(XKB_KEY_n), MacKey::N);
-    EXPECT_EQ(keysymToMacKeycode(XKB_KEY_o), MacKey::O);
-    EXPECT_EQ(keysymToMacKeycode(XKB_KEY_p), MacKey::P);
-    EXPECT_EQ(keysymToMacKeycode(XKB_KEY_q), MacKey::Q);
-    EXPECT_EQ(keysymToMacKeycode(XKB_KEY_r), MacKey::R);
-    EXPECT_EQ(keysymToMacKeycode(XKB_KEY_s), MacKey::S);
-    EXPECT_EQ(keysymToMacKeycode(XKB_KEY_t), MacKey::T);
-    EXPECT_EQ(keysymToMacKeycode(XKB_KEY_u), MacKey::U);
-    EXPECT_EQ(keysymToMacKeycode(XKB_KEY_v), MacKey::V);
-    EXPECT_EQ(keysymToMacKeycode(XKB_KEY_w), MacKey::W);
-    EXPECT_EQ(keysymToMacKeycode(XKB_KEY_x), MacKey::X);
-    EXPECT_EQ(keysymToMacKeycode(XKB_KEY_y), MacKey::Y);
-    EXPECT_EQ(keysymToMacKeycode(XKB_KEY_z), MacKey::Z);
+    EXPECT_EQ(keysymToKeycode(XKB_KEY_a), EngineKey::A);
+    EXPECT_EQ(keysymToKeycode(XKB_KEY_b), EngineKey::B);
+    EXPECT_EQ(keysymToKeycode(XKB_KEY_c), EngineKey::C);
+    EXPECT_EQ(keysymToKeycode(XKB_KEY_d), EngineKey::D);
+    EXPECT_EQ(keysymToKeycode(XKB_KEY_e), EngineKey::E);
+    EXPECT_EQ(keysymToKeycode(XKB_KEY_f), EngineKey::F);
+    EXPECT_EQ(keysymToKeycode(XKB_KEY_g), EngineKey::G);
+    EXPECT_EQ(keysymToKeycode(XKB_KEY_h), EngineKey::H);
+    EXPECT_EQ(keysymToKeycode(XKB_KEY_i), EngineKey::I);
+    EXPECT_EQ(keysymToKeycode(XKB_KEY_j), EngineKey::J);
+    EXPECT_EQ(keysymToKeycode(XKB_KEY_k), EngineKey::K);
+    EXPECT_EQ(keysymToKeycode(XKB_KEY_l), EngineKey::L);
+    EXPECT_EQ(keysymToKeycode(XKB_KEY_m), EngineKey::M);
+    EXPECT_EQ(keysymToKeycode(XKB_KEY_n), EngineKey::N);
+    EXPECT_EQ(keysymToKeycode(XKB_KEY_o), EngineKey::O);
+    EXPECT_EQ(keysymToKeycode(XKB_KEY_p), EngineKey::P);
+    EXPECT_EQ(keysymToKeycode(XKB_KEY_q), EngineKey::Q);
+    EXPECT_EQ(keysymToKeycode(XKB_KEY_r), EngineKey::R);
+    EXPECT_EQ(keysymToKeycode(XKB_KEY_s), EngineKey::S);
+    EXPECT_EQ(keysymToKeycode(XKB_KEY_t), EngineKey::T);
+    EXPECT_EQ(keysymToKeycode(XKB_KEY_u), EngineKey::U);
+    EXPECT_EQ(keysymToKeycode(XKB_KEY_v), EngineKey::V);
+    EXPECT_EQ(keysymToKeycode(XKB_KEY_w), EngineKey::W);
+    EXPECT_EQ(keysymToKeycode(XKB_KEY_x), EngineKey::X);
+    EXPECT_EQ(keysymToKeycode(XKB_KEY_y), EngineKey::Y);
+    EXPECT_EQ(keysymToKeycode(XKB_KEY_z), EngineKey::Z);
 }
 
 TEST(KeycodeMapTest, UppercaseLetters) {
     // Test uppercase letters map to same keycode as lowercase
-    EXPECT_EQ(keysymToMacKeycode(XKB_KEY_A), MacKey::A);
-    EXPECT_EQ(keysymToMacKeycode(XKB_KEY_B), MacKey::B);
-    EXPECT_EQ(keysymToMacKeycode(XKB_KEY_S), MacKey::S);
-    EXPECT_EQ(keysymToMacKeycode(XKB_KEY_Z), MacKey::Z);
+    EXPECT_EQ(keysymToKeycode(XKB_KEY_A), EngineKey::A);
+    EXPECT_EQ(keysymToKeycode(XKB_KEY_B), EngineKey::B);
+    EXPECT_EQ(keysymToKeycode(XKB_KEY_S), EngineKey::S);
+    EXPECT_EQ(keysymToKeycode(XKB_KEY_Z), EngineKey::Z);
 }
 
 // =============================================================================
@@ -53,30 +53,30 @@ TEST(KeycodeMapTest, UppercaseLetters) {
 // =============================================================================
 
 TEST(KeycodeMapTest, NumberKeys) {
-    EXPECT_EQ(keysymToMacKeycode(XKB_KEY_0), MacKey::N0);
-    EXPECT_EQ(keysymToMacKeycode(XKB_KEY_1), MacKey::N1);
-    EXPECT_EQ(keysymToMacKeycode(XKB_KEY_2), MacKey::N2);
-    EXPECT_EQ(keysymToMacKeycode(XKB_KEY_3), MacKey::N3);
-    EXPECT_EQ(keysymToMacKeycode(XKB_KEY_4), MacKey::N4);
-    EXPECT_EQ(keysymToMacKeycode(XKB_KEY_5), MacKey::N5);
-    EXPECT_EQ(keysymToMacKeycode(XKB_KEY_6), MacKey::N6);
-    EXPECT_EQ(keysymToMacKeycode(XKB_KEY_7), MacKey::N7);
-    EXPECT_EQ(keysymToMacKeycode(XKB_KEY_8), MacKey::N8);
-    EXPECT_EQ(keysymToMacKeycode(XKB_KEY_9), MacKey::N9);
+    EXPECT_EQ(keysymToKeycode(XKB_KEY_0), EngineKey::N0);
+    EXPECT_EQ(keysymToKeycode(XKB_KEY_1), EngineKey::N1);
+    EXPECT_EQ(keysymToKeycode(XKB_KEY_2), EngineKey::N2);
+    EXPECT_EQ(keysymToKeycode(XKB_KEY_3), EngineKey::N3);
+    EXPECT_EQ(keysymToKeycode(XKB_KEY_4), EngineKey::N4);
+    EXPECT_EQ(keysymToKeycode(XKB_KEY_5), EngineKey::N5);
+    EXPECT_EQ(keysymToKeycode(XKB_KEY_6), EngineKey::N6);
+    EXPECT_EQ(keysymToKeycode(XKB_KEY_7), EngineKey::N7);
+    EXPECT_EQ(keysymToKeycode(XKB_KEY_8), EngineKey::N8);
+    EXPECT_EQ(keysymToKeycode(XKB_KEY_9), EngineKey::N9);
 }
 
 TEST(KeycodeMapTest, ShiftedNumberSymbols) {
     // Shifted number keys should map to same keycode (for VNI mode)
-    EXPECT_EQ(keysymToMacKeycode(XKB_KEY_exclam), MacKey::N1);      // !
-    EXPECT_EQ(keysymToMacKeycode(XKB_KEY_at), MacKey::N2);          // @
-    EXPECT_EQ(keysymToMacKeycode(XKB_KEY_numbersign), MacKey::N3);  // #
-    EXPECT_EQ(keysymToMacKeycode(XKB_KEY_dollar), MacKey::N4);      // $
-    EXPECT_EQ(keysymToMacKeycode(XKB_KEY_percent), MacKey::N5);     // %
-    EXPECT_EQ(keysymToMacKeycode(XKB_KEY_asciicircum), MacKey::N6); // ^
-    EXPECT_EQ(keysymToMacKeycode(XKB_KEY_ampersand), MacKey::N7);   // &
-    EXPECT_EQ(keysymToMacKeycode(XKB_KEY_asterisk), MacKey::N8);    // *
-    EXPECT_EQ(keysymToMacKeycode(XKB_KEY_parenleft), MacKey::N9);   // (
-    EXPECT_EQ(keysymToMacKeycode(XKB_KEY_parenright), MacKey::N0);  // )
+    EXPECT_EQ(keysymToKeycode(XKB_KEY_exclam), EngineKey::N1);      // !
+    EXPECT_EQ(keysymToKeycode(XKB_KEY_at), EngineKey::N2);          // @
+    EXPECT_EQ(keysymToKeycode(XKB_KEY_numbersign), EngineKey::N3);  // #
+    EXPECT_EQ(keysymToKeycode(XKB_KEY_dollar), EngineKey::N4);      // $
+    EXPECT_EQ(keysymToKeycode(XKB_KEY_percent), EngineKey::N5);     // %
+    EXPECT_EQ(keysymToKeycode(XKB_KEY_asciicircum), EngineKey::N6); // ^
+    EXPECT_EQ(keysymToKeycode(XKB_KEY_ampersand), EngineKey::N7);   // &
+    EXPECT_EQ(keysymToKeycode(XKB_KEY_asterisk), EngineKey::N8);    // *
+    EXPECT_EQ(keysymToKeycode(XKB_KEY_parenleft), EngineKey::N9);   // (
+    EXPECT_EQ(keysymToKeycode(XKB_KEY_parenright), EngineKey::N0);  // )
 }
 
 // =============================================================================
@@ -84,23 +84,23 @@ TEST(KeycodeMapTest, ShiftedNumberSymbols) {
 // =============================================================================
 
 TEST(KeycodeMapTest, PunctuationKeys) {
-    EXPECT_EQ(keysymToMacKeycode(XKB_KEY_space), MacKey::SPACE);
-    EXPECT_EQ(keysymToMacKeycode(XKB_KEY_Return), MacKey::RETURN);
-    EXPECT_EQ(keysymToMacKeycode(XKB_KEY_Tab), MacKey::TAB);
-    EXPECT_EQ(keysymToMacKeycode(XKB_KEY_BackSpace), MacKey::DELETE);
-    EXPECT_EQ(keysymToMacKeycode(XKB_KEY_Escape), MacKey::ESC);
-    EXPECT_EQ(keysymToMacKeycode(XKB_KEY_comma), MacKey::COMMA);
-    EXPECT_EQ(keysymToMacKeycode(XKB_KEY_period), MacKey::DOT);
-    EXPECT_EQ(keysymToMacKeycode(XKB_KEY_slash), MacKey::SLASH);
-    EXPECT_EQ(keysymToMacKeycode(XKB_KEY_semicolon), MacKey::SEMICOLON);
-    EXPECT_EQ(keysymToMacKeycode(XKB_KEY_apostrophe), MacKey::QUOTE);
+    EXPECT_EQ(keysymToKeycode(XKB_KEY_space), EngineKey::SPACE);
+    EXPECT_EQ(keysymToKeycode(XKB_KEY_Return), EngineKey::RETURN);
+    EXPECT_EQ(keysymToKeycode(XKB_KEY_Tab), EngineKey::TAB);
+    EXPECT_EQ(keysymToKeycode(XKB_KEY_BackSpace), EngineKey::DELETE);
+    EXPECT_EQ(keysymToKeycode(XKB_KEY_Escape), EngineKey::ESC);
+    EXPECT_EQ(keysymToKeycode(XKB_KEY_comma), EngineKey::COMMA);
+    EXPECT_EQ(keysymToKeycode(XKB_KEY_period), EngineKey::DOT);
+    EXPECT_EQ(keysymToKeycode(XKB_KEY_slash), EngineKey::SLASH);
+    EXPECT_EQ(keysymToKeycode(XKB_KEY_semicolon), EngineKey::SEMICOLON);
+    EXPECT_EQ(keysymToKeycode(XKB_KEY_apostrophe), EngineKey::QUOTE);
 }
 
 TEST(KeycodeMapTest, BracketKeys) {
-    EXPECT_EQ(keysymToMacKeycode(XKB_KEY_bracketleft), MacKey::LBRACKET);
-    EXPECT_EQ(keysymToMacKeycode(XKB_KEY_bracketright), MacKey::RBRACKET);
-    EXPECT_EQ(keysymToMacKeycode(XKB_KEY_braceleft), MacKey::LBRACKET);
-    EXPECT_EQ(keysymToMacKeycode(XKB_KEY_braceright), MacKey::RBRACKET);
+    EXPECT_EQ(keysymToKeycode(XKB_KEY_bracketleft), EngineKey::LBRACKET);
+    EXPECT_EQ(keysymToKeycode(XKB_KEY_bracketright), EngineKey::RBRACKET);
+    EXPECT_EQ(keysymToKeycode(XKB_KEY_braceleft), EngineKey::LBRACKET);
+    EXPECT_EQ(keysymToKeycode(XKB_KEY_braceright), EngineKey::RBRACKET);
 }
 
 // =============================================================================
@@ -108,10 +108,10 @@ TEST(KeycodeMapTest, BracketKeys) {
 // =============================================================================
 
 TEST(KeycodeMapTest, ArrowKeys) {
-    EXPECT_EQ(keysymToMacKeycode(XKB_KEY_Left), MacKey::LEFT);
-    EXPECT_EQ(keysymToMacKeycode(XKB_KEY_Right), MacKey::RIGHT);
-    EXPECT_EQ(keysymToMacKeycode(XKB_KEY_Up), MacKey::UP);
-    EXPECT_EQ(keysymToMacKeycode(XKB_KEY_Down), MacKey::DOWN);
+    EXPECT_EQ(keysymToKeycode(XKB_KEY_Left), EngineKey::LEFT);
+    EXPECT_EQ(keysymToKeycode(XKB_KEY_Right), EngineKey::RIGHT);
+    EXPECT_EQ(keysymToKeycode(XKB_KEY_Up), EngineKey::UP);
+    EXPECT_EQ(keysymToKeycode(XKB_KEY_Down), EngineKey::DOWN);
 }
 
 // =============================================================================
@@ -120,13 +120,13 @@ TEST(KeycodeMapTest, ArrowKeys) {
 
 TEST(KeycodeMapTest, UnknownKeysReturnUnknown) {
     // Function keys, multimedia keys, etc. should return UNKNOWN
-    EXPECT_EQ(keysymToMacKeycode(XKB_KEY_F1), MacKey::UNKNOWN);
-    EXPECT_EQ(keysymToMacKeycode(XKB_KEY_F12), MacKey::UNKNOWN);
-    EXPECT_EQ(keysymToMacKeycode(XKB_KEY_Home), MacKey::UNKNOWN);
-    EXPECT_EQ(keysymToMacKeycode(XKB_KEY_End), MacKey::UNKNOWN);
-    EXPECT_EQ(keysymToMacKeycode(XKB_KEY_Insert), MacKey::UNKNOWN);
-    EXPECT_EQ(keysymToMacKeycode(XKB_KEY_Delete), MacKey::UNKNOWN);
-    EXPECT_EQ(keysymToMacKeycode(0x12345), MacKey::UNKNOWN);  // Invalid keysym
+    EXPECT_EQ(keysymToKeycode(XKB_KEY_F1), EngineKey::UNKNOWN);
+    EXPECT_EQ(keysymToKeycode(XKB_KEY_F12), EngineKey::UNKNOWN);
+    EXPECT_EQ(keysymToKeycode(XKB_KEY_Home), EngineKey::UNKNOWN);
+    EXPECT_EQ(keysymToKeycode(XKB_KEY_End), EngineKey::UNKNOWN);
+    EXPECT_EQ(keysymToKeycode(XKB_KEY_Insert), EngineKey::UNKNOWN);
+    EXPECT_EQ(keysymToKeycode(XKB_KEY_Delete), EngineKey::UNKNOWN);
+    EXPECT_EQ(keysymToKeycode(0x12345), EngineKey::UNKNOWN);  // Invalid keysym
 }
 
 // =============================================================================
@@ -202,35 +202,35 @@ TEST(KeycodeMapTest, NonNumberKeysNotDetected) {
 
 TEST(KeycodeMapTest, TelexToneKeys) {
     // Telex tone keys: s, f, r, x, j
-    EXPECT_EQ(keysymToMacKeycode(XKB_KEY_s), MacKey::S);  // sắc
-    EXPECT_EQ(keysymToMacKeycode(XKB_KEY_f), MacKey::F);  // huyền
-    EXPECT_EQ(keysymToMacKeycode(XKB_KEY_r), MacKey::R);  // hỏi
-    EXPECT_EQ(keysymToMacKeycode(XKB_KEY_x), MacKey::X);  // ngã
-    EXPECT_EQ(keysymToMacKeycode(XKB_KEY_j), MacKey::J);  // nặng
+    EXPECT_EQ(keysymToKeycode(XKB_KEY_s), EngineKey::S);  // sắc
+    EXPECT_EQ(keysymToKeycode(XKB_KEY_f), EngineKey::F);  // huyền
+    EXPECT_EQ(keysymToKeycode(XKB_KEY_r), EngineKey::R);  // hỏi
+    EXPECT_EQ(keysymToKeycode(XKB_KEY_x), EngineKey::X);  // ngã
+    EXPECT_EQ(keysymToKeycode(XKB_KEY_j), EngineKey::J);  // nặng
 }
 
 TEST(KeycodeMapTest, TelexVowelKeys) {
     // Telex vowel modifier keys: a, e, o, w
-    EXPECT_EQ(keysymToMacKeycode(XKB_KEY_a), MacKey::A);  // â (aa)
-    EXPECT_EQ(keysymToMacKeycode(XKB_KEY_e), MacKey::E);  // ê (ee)
-    EXPECT_EQ(keysymToMacKeycode(XKB_KEY_o), MacKey::O);  // ô (oo)
-    EXPECT_EQ(keysymToMacKeycode(XKB_KEY_w), MacKey::W);  // ư, ơ (uw, ow)
+    EXPECT_EQ(keysymToKeycode(XKB_KEY_a), EngineKey::A);  // â (aa)
+    EXPECT_EQ(keysymToKeycode(XKB_KEY_e), EngineKey::E);  // ê (ee)
+    EXPECT_EQ(keysymToKeycode(XKB_KEY_o), EngineKey::O);  // ô (oo)
+    EXPECT_EQ(keysymToKeycode(XKB_KEY_w), EngineKey::W);  // ư, ơ (uw, ow)
 }
 
 TEST(KeycodeMapTest, VNIToneKeys) {
     // VNI uses number keys 1-5 for tones
-    EXPECT_EQ(keysymToMacKeycode(XKB_KEY_1), MacKey::N1);  // sắc
-    EXPECT_EQ(keysymToMacKeycode(XKB_KEY_2), MacKey::N2);  // huyền
-    EXPECT_EQ(keysymToMacKeycode(XKB_KEY_3), MacKey::N3);  // hỏi
-    EXPECT_EQ(keysymToMacKeycode(XKB_KEY_4), MacKey::N4);  // ngã
-    EXPECT_EQ(keysymToMacKeycode(XKB_KEY_5), MacKey::N5);  // nặng
+    EXPECT_EQ(keysymToKeycode(XKB_KEY_1), EngineKey::N1);  // sắc
+    EXPECT_EQ(keysymToKeycode(XKB_KEY_2), EngineKey::N2);  // huyền
+    EXPECT_EQ(keysymToKeycode(XKB_KEY_3), EngineKey::N3);  // hỏi
+    EXPECT_EQ(keysymToKeycode(XKB_KEY_4), EngineKey::N4);  // ngã
+    EXPECT_EQ(keysymToKeycode(XKB_KEY_5), EngineKey::N5);  // nặng
 }
 
 TEST(KeycodeMapTest, VNIVowelKeys) {
     // VNI uses 6, 7, 8 for vowel modifications
-    EXPECT_EQ(keysymToMacKeycode(XKB_KEY_6), MacKey::N6);  // â, ô, ê
-    EXPECT_EQ(keysymToMacKeycode(XKB_KEY_7), MacKey::N7);  // ư, ơ
-    EXPECT_EQ(keysymToMacKeycode(XKB_KEY_8), MacKey::N8);  // ă
+    EXPECT_EQ(keysymToKeycode(XKB_KEY_6), EngineKey::N6);  // â, ô, ê
+    EXPECT_EQ(keysymToKeycode(XKB_KEY_7), EngineKey::N7);  // ư, ơ
+    EXPECT_EQ(keysymToKeycode(XKB_KEY_8), EngineKey::N8);  // ă
 }
 
 // =============================================================================

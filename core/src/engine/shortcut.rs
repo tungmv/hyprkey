@@ -714,7 +714,7 @@ mod tests {
 
     // =========================================================================
     // Issue #178: Shortcuts > 63 chars should work
-    // https://github.com/user/gonhanh/issues/178
+    // Upstream issue #178
     // =========================================================================
 
     #[test]
@@ -768,7 +768,7 @@ mod tests {
 
     // =========================================================================
     // Issue #86: Smart Case-Aware Shortcuts
-    // https://github.com/khaphanspace/gonhanh.org/issues/86
+    // Upstream issue #86
     // =========================================================================
 
     #[test]
@@ -897,7 +897,7 @@ mod tests {
 
     // =========================================================================
     // Issue #343: Multiline shortcut replacement (newlines in output)
-    // https://github.com/khaphanspace/gonhanh.org/issues/343
+    // Upstream issue #343
     // =========================================================================
 
     #[test]

@@ -271,9 +271,9 @@ mod test_utils {
                     for _ in 0..r.backspace {
                         screen.pop();
                     }
-                    for i in 0..r.count as usize {
-                        if let Some(ch) = char::from_u32(r.chars[i]) {
-                            screen.push(ch);
+                    for ch in r.chars.iter().take(r.count as usize) {
+                        if let Some(c) = char::from_u32(*ch) {
+                            screen.push(c);
                         }
                     }
                 } else {
@@ -290,9 +290,9 @@ mod test_utils {
                     for _ in 0..r.backspace {
                         screen.pop();
                     }
-                    for i in 0..r.count as usize {
-                        if let Some(ch) = char::from_u32(r.chars[i]) {
-                            screen.push(ch);
+                    for ch in r.chars.iter().take(r.count as usize) {
+                        if let Some(c) = char::from_u32(*ch) {
+                            screen.push(c);
                         }
                     }
                 }
@@ -307,9 +307,9 @@ mod test_utils {
                     for _ in 0..r.backspace {
                         screen.pop();
                     }
-                    for i in 0..r.count as usize {
-                        if let Some(ch) = char::from_u32(r.chars[i]) {
-                            screen.push(ch);
+                    for ch in r.chars.iter().take(r.count as usize) {
+                        if let Some(c) = char::from_u32(*ch) {
+                            screen.push(c);
                         }
                     }
                 } else {
@@ -324,9 +324,9 @@ mod test_utils {
                 for _ in 0..r.backspace {
                     screen.pop();
                 }
-                for i in 0..r.count as usize {
-                    if let Some(ch) = char::from_u32(r.chars[i]) {
-                        screen.push(ch);
+                for ch in r.chars.iter().take(r.count as usize) {
+                    if let Some(c) = char::from_u32(*ch) {
+                        screen.push(c);
                     }
                 }
                 // For break keys (punctuation), add the character after auto-restore
@@ -451,9 +451,9 @@ mod test_utils {
                     for _ in 0..r.backspace {
                         screen.pop();
                     }
-                    for i in 0..r.count as usize {
-                        if let Some(ch) = char::from_u32(r.chars[i]) {
-                            screen.push(ch);
+                    for ch in r.chars.iter().take(r.count as usize) {
+                        if let Some(c) = char::from_u32(*ch) {
+                            screen.push(c);
                         }
                     }
                 } else {
@@ -469,9 +469,9 @@ mod test_utils {
                     for _ in 0..r.backspace {
                         screen.pop();
                     }
-                    for i in 0..r.count as usize {
-                        if let Some(ch) = char::from_u32(r.chars[i]) {
-                            screen.push(ch);
+                    for ch in r.chars.iter().take(r.count as usize) {
+                        if let Some(c) = char::from_u32(*ch) {
+                            screen.push(c);
                         }
                     }
                 }
@@ -484,9 +484,9 @@ mod test_utils {
                     for _ in 0..r.backspace {
                         screen.pop();
                     }
-                    for i in 0..r.count as usize {
-                        if let Some(ch) = char::from_u32(r.chars[i]) {
-                            screen.push(ch);
+                    for ch in r.chars.iter().take(r.count as usize) {
+                        if let Some(c) = char::from_u32(*ch) {
+                            screen.push(c);
                         }
                     }
                 } else {
@@ -500,9 +500,9 @@ mod test_utils {
                 for _ in 0..r.backspace {
                     screen.pop();
                 }
-                for i in 0..r.count as usize {
-                    if let Some(ch) = char::from_u32(r.chars[i]) {
-                        screen.push(ch);
+                for ch in r.chars.iter().take(r.count as usize) {
+                    if let Some(c) = char::from_u32(*ch) {
+                        screen.push(c);
                     }
                 }
                 // For break keys (punctuation), add the character after auto-restore

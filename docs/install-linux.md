@@ -1,39 +1,39 @@
-# Gõ Nhanh trên Linux
+# HyprKey trên Linux
 
-Gõ Nhanh cho Linux là addon Fcitx5 beta, hiện phát hành binary cho **x86_64**.
-Trình cài đặt thêm GoNhanh vào profile hiện có và không xoá Bamboo hoặc input
+HyprKey cho Linux là addon Fcitx5 beta, hiện phát hành binary cho **x86_64**.
+Trình cài đặt thêm HyprKey vào profile hiện có và không xoá Bamboo hoặc input
 method khác.
 
 ## Cài đặt
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/khaphanspace/gonhanh.org/main/scripts/setup/linux.sh | bash
+curl -fsSL https://raw.githubusercontent.com/tungmv/hyprkey/main/scripts/setup/linux.sh | bash
 ```
 
 Sau khi cài:
 
 1. Đăng xuất rồi đăng nhập lại để desktop nạp Fcitx5.
-2. Chạy `source ~/.profile` để dùng lệnh `gn` ngay trong terminal hiện tại.
-3. Chạy `gn on` để chọn GoNhanh.
+2. Chạy `source ~/.profile` để dùng lệnh `hk` ngay trong terminal hiện tại.
+3. Chạy `hk on` để chọn HyprKey.
 
 Có thể tải archive thủ công tại
-[`gonhanh-linux.tar.gz`](https://github.com/khaphanspace/gonhanh.org/releases/latest/download/gonhanh-linux.tar.gz),
-giải nén và chạy `gonhanh-linux/install.sh`.
+[`hyprkey-linux.tar.gz`](https://github.com/tungmv/hyprkey/releases/latest/download/hyprkey-linux.tar.gz),
+giải nén và chạy `hyprkey-linux/install.sh`.
 
 ## Sử dụng
 
 | Lệnh | Chức năng |
 |------|-----------|
-| `gn` hoặc `gn toggle` | Bật/tắt riêng GoNhanh |
-| `gn on` | Chọn và bật GoNhanh |
-| `gn off` | Tắt GoNhanh nếu đang được chọn |
-| `gn vni` | Chuyển sang VNI, tải lại Fcitx5 và bật GoNhanh |
-| `gn telex` | Chuyển sang Telex, tải lại Fcitx5 và bật GoNhanh |
-| `gn status` | Xem trạng thái riêng của GoNhanh và input method hiện tại |
-| `gn update` | Cài bản Linux mới nhất |
-| `gn uninstall` | Gỡ GoNhanh, giữ nguyên input method khác |
-| `gn version` | Xem phiên bản |
-| `gn help` | Hiển thị trợ giúp |
+| `hk` hoặc `hk toggle` | Bật/tắt riêng HyprKey |
+| `hk on` | Chọn và bật HyprKey |
+| `hk off` | Tắt HyprKey nếu đang được chọn |
+| `hk vni` | Chuyển sang VNI, tải lại Fcitx5 và bật HyprKey |
+| `hk telex` | Chuyển sang Telex, tải lại Fcitx5 và bật HyprKey |
+| `hk status` | Xem trạng thái riêng của HyprKey và input method hiện tại |
+| `hk update` | Cài bản Linux mới nhất |
+| `hk uninstall` | Gỡ HyprKey, giữ nguyên input method khác |
+| `hk version` | Xem phiên bản |
+| `hk help` | Hiển thị trợ giúp |
 
 Phím chuyển input method mặc định của Fcitx5 thường là `Ctrl + Space`; cấu hình
 thực tế phụ thuộc desktop.
@@ -41,15 +41,15 @@ thực tế phụ thuộc desktop.
 ## Gỡ cài đặt
 
 ```bash
-gn uninstall
+hk uninstall
 ```
 
-Trình gỡ cài đặt chỉ xoá file và profile item của GoNhanh. Bản sao profile trước
-lần chỉnh đầu tiên được giữ tại `~/.config/fcitx5/profile.gonhanh.bak`.
+Trình gỡ cài đặt chỉ xoá file và profile item của HyprKey. Bản sao profile trước
+lần chỉnh đầu tiên được giữ tại `~/.config/fcitx5/profile.hyprkey.bak`.
 
 ## Xử lý sự cố
 
-### Không tìm thấy `gn`
+### Không tìm thấy `hk`
 
 ```bash
 source ~/.profile
@@ -57,7 +57,7 @@ source ~/.profile
 
 Hoặc mở terminal mới sau khi đăng nhập lại.
 
-### GoNhanh chưa xuất hiện
+### HyprKey chưa xuất hiện
 
 ```bash
 fcitx5 -r
@@ -67,14 +67,14 @@ fcitx5-configtool
 Kiểm tra các file:
 
 ```bash
-ls ~/.local/lib/fcitx5/gonhanh.so
-ls ~/.local/share/fcitx5/inputmethod/gonhanh.conf
+ls ~/.local/lib/fcitx5/hyprkey.so
+ls ~/.local/share/fcitx5/inputmethod/hyprkey.conf
 ```
 
 ### Addon không tải được
 
 ```bash
-ldd ~/.local/lib/fcitx5/gonhanh.so
+ldd ~/.local/lib/fcitx5/hyprkey.so
 fcitx5 --verbose=*:4
 ```
 

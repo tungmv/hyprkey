@@ -1,5 +1,5 @@
-#ifndef GONHANH_RUST_BRIDGE_H
-#define GONHANH_RUST_BRIDGE_H
+#ifndef HYPRKEY_RUST_BRIDGE_H
+#define HYPRKEY_RUST_BRIDGE_H
 
 #include <cstddef>
 #include <cstdint>
@@ -84,4 +84,4 @@ private:
     static bool initialized_;
 };
 
-#endif // GONHANH_RUST_BRIDGE_H
+#endif // HYPRKEY_RUST_BRIDGE_H

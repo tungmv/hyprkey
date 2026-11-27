@@ -65,21 +65,17 @@ body:
     attributes:
       label: Hệ điều hành
       options:
-        - macOS 26 (Tahoe)
-        - macOS 15 (Sequoia)
-        - macOS 14 (Sonoma)
-        - macOS 13 (Ventura)
-        - Windows 11
-        - Windows 10
-        - Linux
+        - Wayland
+        - X11
+        - Không rõ / khác
     validations:
       required: true
 
   - type: input
     id: version
     attributes:
-      label: Phiên bản Gõ Nhanh
-      description: Xem trong menu Gõ Nhanh > About
+      label: Phiên bản HyprKey
+      description: Xem trong menu HyprKey > About
       placeholder: "1.0.64"
 
   - type: dropdown
@@ -98,7 +94,7 @@ body:
     attributes:
       label: Cung cấp debug log
       description: |
-        1. Bật log: `touch /tmp/gonhanh_debug.log && tail -f /tmp/gonhanh_debug.log`
+        1. Xem log của Fcitx5: `journalctl --user -b | grep -i hyprkey`
         2. Gõ lại từ/cụm từ bị lỗi, copy log paste vào ô dưới
-        3. Xoá log: `rm -f /tmp/gonhanh_debug.log`
+        3. Kèm output của `hk status` và tên app
       placeholder: Paste debug log vào đây...

@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.16)
-project(fcitx5-gonhanh VERSION 1.0.0 LANGUAGES CXX)
+project(fcitx5-hyprkey VERSION 1.0.0 LANGUAGES CXX)
 
 # Fcitx5 >= 5.1.5 headers use std::span/std::ranges (C++20).
 set(CMAKE_CXX_STANDARD 20)
@@ -12,7 +12,7 @@ pkg_check_modules(Fcitx5Module REQUIRED IMPORTED_TARGET Fcitx5Module)
 
 # Rust core library path
 set(RUST_LIB_DIR "${CMAKE_SOURCE_DIR}/../../core/target/release")
-set(RUST_LIB_NAME "gonhanh_core")
+set(RUST_LIB_NAME "hyprkey_core")
 
 # Check if Rust library exists
 if(NOT EXISTS "${RUST_LIB_DIR}/lib${RUST_LIB_NAME}.so")
@@ -27,27 +27,27 @@ set(SOURCES
 )
 
 # Create addon shared library
-add_library(gonhanh MODULE ${SOURCES})
-target_compile_options(gonhanh PRIVATE -Wall -Wextra -Wpedantic)
+add_library(hyprkey MODULE ${SOURCES})
+target_compile_options(hyprkey PRIVATE -Wall -Wextra -Wpedantic)
 
 # Include directories
-target_include_directories(gonhanh PRIVATE
+target_include_directories(hyprkey PRIVATE
     ${CMAKE_CURRENT_SOURCE_DIR}/src
     ${RUST_LIB_DIR}
 )
 
 # Link libraries
-target_link_libraries(gonhanh
+target_link_libraries(hyprkey
     PkgConfig::Fcitx5Core
     PkgConfig::Fcitx5Module
     ${RUST_LIB_DIR}/lib${RUST_LIB_NAME}.so
 )
 
 # Set output properties
-set_target_properties(gonhanh PROPERTIES
+set_target_properties(hyprkey PROPERTIES
     PREFIX ""
     LIBRARY_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}"
-    # Set RPATH so addon can find libgonhanh_core.so
+    # Set RPATH so addon can find libhyprkey_core.so
     # - $ORIGIN/..         : ~/.local/lib/fcitx5/../ = ~/.local/lib (user-local)
     # - $ORIGIN/../../lib  : /usr/lib/fcitx5/../../lib = /usr/lib (system)
     BUILD_RPATH "$ORIGIN/..;$ORIGIN/../../lib"
@@ -67,16 +67,16 @@ if(NOT FCITX5_LIB_DIR)
 endif()
 
 # Install targets
-install(TARGETS gonhanh
+install(TARGETS hyprkey
     LIBRARY DESTINATION "${FCITX5_LIB_DIR}/fcitx5"
 )
 
-install(FILES "${CMAKE_CURRENT_SOURCE_DIR}/data/gonhanh-addon.conf"
+install(FILES "${CMAKE_CURRENT_SOURCE_DIR}/data/hyprkey-addon.conf"
     DESTINATION "${FCITX5_ADDON_DIR}"
-    RENAME "gonhanh.conf"
+    RENAME "hyprkey.conf"
 )
 
-install(FILES "${CMAKE_CURRENT_SOURCE_DIR}/data/gonhanh.conf"
+install(FILES "${CMAKE_CURRENT_SOURCE_DIR}/data/hyprkey.conf"
     DESTINATION "${FCITX5_ADDON_DIR}/inputmethod"
 )
 
@@ -88,7 +88,7 @@ install(FILES "${RUST_LIB_DIR}/lib${RUST_LIB_NAME}.so"
 add_custom_target(install-user
     COMMAND bash "${CMAKE_CURRENT_SOURCE_DIR}/scripts/install.sh"
     COMMENT "Installing to user-local Fcitx5 paths"
-    DEPENDS gonhanh
+    DEPENDS hyprkey
 )
 
 message(STATUS "Fcitx5 addon dir: ${FCITX5_ADDON_DIR}")
@@ -164,11 +164,11 @@ if(BUILD_HEADLESS_TESTS)
             "$<TARGET_FILE_DIR:headless_engine_test>/data/fcitx5/addon"
             "$<TARGET_FILE_DIR:headless_engine_test>/data/fcitx5/inputmethod"
         COMMAND ${CMAKE_COMMAND} -E copy_if_different
-            "${CMAKE_CURRENT_SOURCE_DIR}/data/gonhanh-addon.conf"
-            "$<TARGET_FILE_DIR:headless_engine_test>/data/fcitx5/addon/gonhanh.conf"
+            "${CMAKE_CURRENT_SOURCE_DIR}/data/hyprkey-addon.conf"
+            "$<TARGET_FILE_DIR:headless_engine_test>/data/fcitx5/addon/hyprkey.conf"
         COMMAND ${CMAKE_COMMAND} -E copy_if_different
-            "${CMAKE_CURRENT_SOURCE_DIR}/data/gonhanh.conf"
-            "$<TARGET_FILE_DIR:headless_engine_test>/data/fcitx5/inputmethod/gonhanh.conf"
+            "${CMAKE_CURRENT_SOURCE_DIR}/data/hyprkey.conf"
+            "$<TARGET_FILE_DIR:headless_engine_test>/data/fcitx5/inputmethod/hyprkey.conf"
     )
 
     enable_testing()
@@ -177,6 +177,6 @@ if(BUILD_HEADLESS_TESTS)
             "FCITX_ADDON_DIRS=$<TARGET_FILE_DIR:headless_engine_test>"
             "FCITX_DATA_DIRS=$<TARGET_FILE_DIR:headless_engine_test>/data:/usr/share"
             "LD_LIBRARY_PATH=$<TARGET_FILE_DIR:headless_engine_test>"
-            "$<TARGET_FILE:headless_engine_test>" --disable=all --enable=gonhanh
+            "$<TARGET_FILE:headless_engine_test>" --disable=all --enable=hyprkey
     )
 endif()

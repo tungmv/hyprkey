@@ -7,7 +7,8 @@
 - [ ] 📝 Tài liệu
 - [ ] ♻️ Refactor
 
-## Checklist
-- [ ] Tests pass (`cargo test`)
-- [ ] Code formatted (`cargo fmt`)
-- [ ] Không có clippy warnings
+## Kiểm tra
+- [ ] `cargo test` pass
+- [ ] `make test-linux` pass (gtest + installer)
+- [ ] `cargo fmt` và `cargo clippy -- -D warnings` sạch
+- [ ] Đã thử gõ thật trong ít nhất một app (ghi tên app)

@@ -11,8 +11,8 @@
 //!
 //! This catches bugs where one typing order works but another doesn't.
 
-use gonhanh_core::engine::Engine;
-use gonhanh_core::utils::type_word;
+use hyprkey_core::engine::Engine;
+use hyprkey_core::utils::type_word;
 use std::collections::HashMap;
 
 // =============================================================================

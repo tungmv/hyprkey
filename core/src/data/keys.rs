@@ -1,4 +1,8 @@
-//! macOS virtual keycodes
+//! Engine keycodes
+//!
+//! These are the integer codes the engine exchanges over FFI. The Linux
+//! frontend maps xkbcommon keysyms onto them in
+//! `platforms/linux/src/KeycodeMap.h`.
 
 // Letters
 pub const A: u16 = 0;

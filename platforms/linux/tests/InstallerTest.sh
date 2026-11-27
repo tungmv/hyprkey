@@ -11,12 +11,12 @@ trap 'rm -rf "$TEST_ROOT"' EXIT
 make_fixture() {
     local root="$1"
     mkdir -p "$root/lib" "$root/share/fcitx5/addon" "$root/share/fcitx5/inputmethod"
-    printf 'addon' > "$root/lib/gonhanh.so"
-    printf 'core' > "$root/lib/libgonhanh_core.so"
-    cp "$LINUX_DIR/data/gonhanh-addon.conf" "$root/share/fcitx5/addon/gonhanh.conf"
-    cp "$LINUX_DIR/data/gonhanh.conf" "$root/share/fcitx5/inputmethod/gonhanh.conf"
+    printf 'addon' > "$root/lib/hyprkey.so"
+    printf 'core' > "$root/lib/libhyprkey_core.so"
+    cp "$LINUX_DIR/data/hyprkey-addon.conf" "$root/share/fcitx5/addon/hyprkey.conf"
+    cp "$LINUX_DIR/data/hyprkey.conf" "$root/share/fcitx5/inputmethod/hyprkey.conf"
     cp "$LINUX_DIR/scripts/install.sh" "$root/install.sh"
-    cp "$LINUX_DIR/scripts/gonhanh-cli.sh" "$root/gonhanh-cli.sh"
+    cp "$LINUX_DIR/scripts/hyprkey-cli.sh" "$root/hyprkey-cli.sh"
     printf '9.9.9\n' > "$root/VERSION"
 }
 
@@ -31,7 +31,7 @@ assert_once() {
     fi
 }
 
-PACKAGE="$TEST_ROOT/gonhanh-linux"
+PACKAGE="$TEST_ROOT/hyprkey-linux"
 make_fixture "$PACKAGE"
 
 # Existing Bamboo profile remains byte-for-byte present around the appended item.
@@ -54,15 +54,15 @@ Layout=
 [GroupOrder]
 0=Default
 EOF
-GONHANH_SKIP_RESTART=1 HOME="$HOME_ONE" bash "$PACKAGE/install.sh"
-GONHANH_SKIP_RESTART=1 HOME="$HOME_ONE" bash "$PACKAGE/install.sh"
+HYPRKEY_SKIP_RESTART=1 HOME="$HOME_ONE" bash "$PACKAGE/install.sh"
+HYPRKEY_SKIP_RESTART=1 HOME="$HOME_ONE" bash "$PACKAGE/install.sh"
 assert_once "Name=bamboo" "$HOME_ONE/.config/fcitx5/profile"
-assert_once "Name=gonhanh" "$HOME_ONE/.config/fcitx5/profile"
-assert_once "# >>> Gõ Nhanh Fcitx5 >>>" "$HOME_ONE/.profile"
-[[ -x "$HOME_ONE/.local/bin/gn" ]]
-[[ "$(HOME="$HOME_ONE" "$HOME_ONE/.local/bin/gn" version)" == "Gõ Nhanh v9.9.9" ]]
+assert_once "Name=hyprkey" "$HOME_ONE/.config/fcitx5/profile"
+assert_once "# >>> HyprKey Fcitx5 >>>" "$HOME_ONE/.profile"
+[[ -x "$HOME_ONE/.local/bin/hk" ]]
+[[ "$(HOME="$HOME_ONE" "$HOME_ONE/.local/bin/hk" version)" == "HyprKey v9.9.9" ]]
 
-# CLI selects GoNhanh specifically instead of reporting another active IM as GoNhanh.
+# CLI selects HyprKey specifically instead of reporting another active IM as HyprKey.
 FAKE_BIN="$TEST_ROOT/fake-bin"
 mkdir -p "$FAKE_BIN"
 cat > "$FAKE_BIN/fcitx5-remote" <<'EOF'
@@ -79,13 +79,13 @@ EOF
 chmod +x "$FAKE_BIN/fcitx5-remote"
 printf 'bamboo\n' > "$HOME_ONE/current-im"
 printf '2\n' > "$HOME_ONE/fcitx-state"
-CLI_PATH="$HOME_ONE/.local/bin/gn"
+CLI_PATH="$HOME_ONE/.local/bin/hk"
 status_output="$(PATH="$FAKE_BIN:$PATH" HOME="$HOME_ONE" "$CLI_PATH" status)"
 [[ "$status_output" == *"○ TẮT"* && "$status_output" == *"bamboo"* ]]
 PATH="$FAKE_BIN:$PATH" HOME="$HOME_ONE" "$CLI_PATH" on >/dev/null
-[[ "$(sed -n '1p' "$HOME_ONE/current-im")" == "gonhanh" ]]
+[[ "$(sed -n '1p' "$HOME_ONE/current-im")" == "hyprkey" ]]
 PATH="$FAKE_BIN:$PATH" HOME="$HOME_ONE" "$CLI_PATH" vni >/dev/null
-[[ "$(sed -n '1p' "$HOME_ONE/.config/gonhanh/method")" == "vni" ]]
+[[ "$(sed -n '1p' "$HOME_ONE/.config/hyprkey/method")" == "vni" ]]
 PATH="$FAKE_BIN:$PATH" HOME="$HOME_ONE" "$CLI_PATH" off >/dev/null
 [[ "$(sed -n '1p' "$HOME_ONE/fcitx-state")" == "1" ]]
 if PATH="$FAKE_BIN:$PATH" HOME="$HOME_ONE" "$CLI_PATH" unknown >/dev/null 2>&1; then
@@ -93,15 +93,15 @@ if PATH="$FAKE_BIN:$PATH" HOME="$HOME_ONE" "$CLI_PATH" unknown >/dev/null 2>&1; 
     exit 1
 fi
 
-# Empty and malformed profiles are preserved and receive one valid GoNhanh item.
+# Empty and malformed profiles are preserved and receive one valid HyprKey item.
 for case_name in empty malformed; do
     case_home="$TEST_ROOT/home-$case_name"
     mkdir -p "$case_home/.config/fcitx5"
     if [[ "$case_name" == "malformed" ]]; then
         printf 'user-owned malformed line\n[Partial\n' > "$case_home/.config/fcitx5/profile"
     fi
-    GONHANH_SKIP_RESTART=1 HOME="$case_home" bash "$PACKAGE/install.sh"
-    assert_once "Name=gonhanh" "$case_home/.config/fcitx5/profile"
+    HYPRKEY_SKIP_RESTART=1 HOME="$case_home" bash "$PACKAGE/install.sh"
+    assert_once "Name=hyprkey" "$case_home/.config/fcitx5/profile"
     if [[ "$case_name" == "malformed" ]]; then
         sed -n '/^user-owned malformed line$/p' "$case_home/.config/fcitx5/profile" | awk 'NF { ok=1 } END { exit(ok ? 0 : 1) }'
     fi
@@ -111,21 +111,21 @@ done
 HOME_XDG="$TEST_ROOT/home-xdg"
 XDG_DIR="$TEST_ROOT/xdg-config"
 mkdir -p "$HOME_XDG"
-GONHANH_SKIP_RESTART=1 HOME="$HOME_XDG" XDG_CONFIG_HOME="$XDG_DIR" bash "$PACKAGE/install.sh"
-XDG_CLI="$HOME_XDG/.local/bin/gn"
+HYPRKEY_SKIP_RESTART=1 HOME="$HOME_XDG" XDG_CONFIG_HOME="$XDG_DIR" bash "$PACKAGE/install.sh"
+XDG_CLI="$HOME_XDG/.local/bin/hk"
 PATH="$FAKE_BIN:$PATH" HOME="$HOME_XDG" XDG_CONFIG_HOME="$XDG_DIR" "$XDG_CLI" vni >/dev/null
-[[ "$(sed -n '1p' "$XDG_DIR/gonhanh/method")" == "vni" ]]
+[[ "$(sed -n '1p' "$XDG_DIR/hyprkey/method")" == "vni" ]]
 [[ -f "$XDG_DIR/fcitx5/profile" ]]
-GONHANH_SKIP_RESTART=1 PATH="$FAKE_BIN:$PATH" HOME="$HOME_XDG" XDG_CONFIG_HOME="$XDG_DIR" "$XDG_CLI" uninstall >/dev/null
+HYPRKEY_SKIP_RESTART=1 PATH="$FAKE_BIN:$PATH" HOME="$HOME_XDG" XDG_CONFIG_HOME="$XDG_DIR" "$XDG_CLI" uninstall >/dev/null
 
-# A custom prefix remains self-describing: gn finds version/uninstaller without
-# requiring GONHANH_PREFIX to remain exported, and ~/.profile uses that prefix.
+# A custom prefix remains self-describing: hk finds version/uninstaller without
+# requiring HYPRKEY_PREFIX to remain exported, and ~/.profile uses that prefix.
 HOME_PREFIX="$TEST_ROOT/home-prefix"
 CUSTOM_PREFIX="$TEST_ROOT/custom-prefix"
 mkdir -p "$HOME_PREFIX"
-GONHANH_SKIP_RESTART=1 GONHANH_PREFIX="$CUSTOM_PREFIX" HOME="$HOME_PREFIX" bash "$PACKAGE/install.sh"
-CUSTOM_CLI="$CUSTOM_PREFIX/bin/gn"
-[[ "$(HOME="$HOME_PREFIX" "$CUSTOM_CLI" version)" == "Gõ Nhanh v9.9.9" ]]
+HYPRKEY_SKIP_RESTART=1 HYPRKEY_PREFIX="$CUSTOM_PREFIX" HOME="$HOME_PREFIX" bash "$PACKAGE/install.sh"
+CUSTOM_CLI="$CUSTOM_PREFIX/bin/hk"
+[[ "$(HOME="$HOME_PREFIX" "$CUSTOM_CLI" version)" == "HyprKey v9.9.9" ]]
 expected_path="export PATH=$CUSTOM_PREFIX/bin:\$PATH"
 assert_once "$expected_path" "$HOME_PREFIX/.profile"
 
@@ -133,22 +133,22 @@ assert_once "$expected_path" "$HOME_PREFIX/.profile"
 # discard the rest of ~/.profile during uninstall.
 cat > "$HOME_PREFIX/.profile" <<'EOF'
 export USER_SETTING=keep-before
-# >>> Gõ Nhanh Fcitx5 >>>
+# >>> HyprKey Fcitx5 >>>
 export USER_SETTING_AFTER=keep-after
 EOF
 cp "$HOME_PREFIX/.profile" "$TEST_ROOT/unmatched-profile.expected"
-GONHANH_SKIP_RESTART=1 PATH="$FAKE_BIN:$PATH" HOME="$HOME_PREFIX" "$CUSTOM_CLI" uninstall >/dev/null
+HYPRKEY_SKIP_RESTART=1 PATH="$FAKE_BIN:$PATH" HOME="$HOME_PREFIX" "$CUSTOM_CLI" uninstall >/dev/null
 cmp "$TEST_ROOT/unmatched-profile.expected" "$HOME_PREFIX/.profile"
 [[ ! -e "$CUSTOM_CLI" ]]
 
-# Uninstall removes only GoNhanh-owned state and leaves Bamboo/profile content.
-GONHANH_SKIP_RESTART=1 PATH="$FAKE_BIN:$PATH" HOME="$HOME_ONE" "$HOME_ONE/.local/bin/gn" uninstall
+# Uninstall removes only HyprKey-owned state and leaves Bamboo/profile content.
+HYPRKEY_SKIP_RESTART=1 PATH="$FAKE_BIN:$PATH" HOME="$HOME_ONE" "$HOME_ONE/.local/bin/hk" uninstall
 assert_once "Name=bamboo" "$HOME_ONE/.config/fcitx5/profile"
-if sed -n '/^Name=gonhanh$/p' "$HOME_ONE/.config/fcitx5/profile" | awk 'NF { found=1 } END { exit(found ? 0 : 1) }'; then
-    printf 'GoNhanh profile entry survived uninstall\n' >&2
+if sed -n '/^Name=hyprkey$/p' "$HOME_ONE/.config/fcitx5/profile" | awk 'NF { found=1 } END { exit(found ? 0 : 1) }'; then
+    printf 'HyprKey profile entry survived uninstall\n' >&2
     exit 1
 fi
-[[ ! -e "$HOME_ONE/.local/bin/gn" ]]
+[[ ! -e "$HOME_ONE/.local/bin/hk" ]]
 
 # Hotkeys: Ctrl+Space toggles the engine and the lone-Shift alt trigger is gone.
 HOME_HOTKEY="$TEST_ROOT/home-hotkey"
@@ -165,7 +165,7 @@ cat > "$HOME_HOTKEY/.config/fcitx5/config" <<'CONF'
 ActiveByDefault=False
 ShareInputState=No
 CONF
-GONHANH_SKIP_RESTART=1 HOME="$HOME_HOTKEY" bash "$PACKAGE/install.sh" >/dev/null
+HYPRKEY_SKIP_RESTART=1 HOME="$HOME_HOTKEY" bash "$PACKAGE/install.sh" >/dev/null
 HOTKEYS="$HOME_HOTKEY/.config/fcitx5/config"
 grep -qx '0=Control+space' "$HOTKEYS"
 if grep -qx '0=Shift_L' "$HOTKEYS"; then
@@ -174,18 +174,22 @@ if grep -qx '0=Shift_L' "$HOTKEYS"; then
 fi
 grep -qx 'ActiveByDefault=True' "$HOTKEYS"
 grep -qx 'ShareInputState=No' "$HOTKEYS"
-assert_once '# >>> Gõ Nhanh hotkeys >>>' "$HOTKEYS"
+assert_once '# >>> HyprKey hotkeys >>>' "$HOTKEYS"
 
 # The addon directory is advertised to Fcitx5 (session env + systemd drop-in).
-[[ -f "$HOME_HOTKEY/.local/share/gonhanh/version" ]]
-assert_once 'export FCITX_ADDON_DIRS=${FCITX_ADDON_DIRS:-$HOME/.local/lib/fcitx5:}' \
-    "$HOME_HOTKEY/.config/uwsm/env.d/20-gonhanh-fcitx"
-grep -qx 'Environment=FCITX_ADDON_DIRS=%h/.local/lib/fcitx5' \
-    "$HOME_HOTKEY/.config/systemd/user/omarchy-fcitx5.service.d/50-gonhanh-addon-dir.conf"
+[[ -f "$HOME_HOTKEY/.local/share/hyprkey/version" ]]
+# The session fragment must keep the system addon dir in the search list, or
+# every packaged Fcitx5 addon stops loading.
+grep -qx 'export FCITX_ADDON_DIRS=$HOME/.local/lib/fcitx5:.*fcitx5' \
+    "$HOME_HOTKEY/.config/uwsm/env.d/20-hyprkey-fcitx"
+assert_once "# Added by HyprKey: extra Fcitx5 addon directory (takes effect at next login)" \
+    "$HOME_HOTKEY/.config/uwsm/env.d/20-hyprkey-fcitx"
+grep -qx 'Environment=FCITX_ADDON_DIRS=%h/.local/lib/fcitx5:.*fcitx5' \
+    "$HOME_HOTKEY/.config/systemd/user/omarchy-fcitx5.service.d/50-hyprkey-addon-dir.conf"
 
 # Re-running keeps one managed hotkey block.
-GONHANH_SKIP_RESTART=1 HOME="$HOME_HOTKEY" bash "$PACKAGE/install.sh" >/dev/null
-assert_once '# >>> Gõ Nhanh hotkeys >>>' "$HOTKEYS"
+HYPRKEY_SKIP_RESTART=1 HOME="$HOME_HOTKEY" bash "$PACKAGE/install.sh" >/dev/null
+assert_once '# >>> HyprKey hotkeys >>>' "$HOTKEYS"
 assert_once '0=Control+space' "$HOTKEYS"
 
 printf 'Installer tests passed\n'

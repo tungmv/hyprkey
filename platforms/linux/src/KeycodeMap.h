@@ -1,16 +1,16 @@
-#ifndef GONHANH_KEYCODE_MAP_H
-#define GONHANH_KEYCODE_MAP_H
+#ifndef HYPRKEY_KEYCODE_MAP_H
+#define HYPRKEY_KEYCODE_MAP_H
 
 #include <cstdint>
 #include <xkbcommon/xkbcommon-keysyms.h>
 
-// Map X11/Wayland keysym to macOS virtual keycode
-// Reference: core/src/data/keys.rs for macOS keycodes
+// Map X11/Wayland keysym to the engine keycode space
+// Reference: core/src/data/keys.rs
 
 namespace KeycodeMap {
 
-// macOS virtual keycodes (from core/src/data/keys.rs)
-namespace MacKey {
+// Engine keycodes (from core/src/data/keys.rs)
+namespace EngineKey {
     constexpr uint16_t A = 0;
     constexpr uint16_t S = 1;
     constexpr uint16_t D = 2;
@@ -73,75 +73,75 @@ namespace MacKey {
     constexpr uint16_t UNKNOWN = 0xFF;
 }
 
-// Convert XKB keysym to macOS keycode
-inline uint16_t keysymToMacKeycode(uint32_t keysym) {
+// Convert XKB keysym to an engine keycode
+inline uint16_t keysymToKeycode(uint32_t keysym) {
     // Handle both lowercase and uppercase letters
     switch (keysym) {
         // Letters (lowercase and uppercase)
-        case XKB_KEY_a: case XKB_KEY_A: return MacKey::A;
-        case XKB_KEY_b: case XKB_KEY_B: return MacKey::B;
-        case XKB_KEY_c: case XKB_KEY_C: return MacKey::C;
-        case XKB_KEY_d: case XKB_KEY_D: return MacKey::D;
-        case XKB_KEY_e: case XKB_KEY_E: return MacKey::E;
-        case XKB_KEY_f: case XKB_KEY_F: return MacKey::F;
-        case XKB_KEY_g: case XKB_KEY_G: return MacKey::G;
-        case XKB_KEY_h: case XKB_KEY_H: return MacKey::H;
-        case XKB_KEY_i: case XKB_KEY_I: return MacKey::I;
-        case XKB_KEY_j: case XKB_KEY_J: return MacKey::J;
-        case XKB_KEY_k: case XKB_KEY_K: return MacKey::K;
-        case XKB_KEY_l: case XKB_KEY_L: return MacKey::L;
-        case XKB_KEY_m: case XKB_KEY_M: return MacKey::M;
-        case XKB_KEY_n: case XKB_KEY_N: return MacKey::N;
-        case XKB_KEY_o: case XKB_KEY_O: return MacKey::O;
-        case XKB_KEY_p: case XKB_KEY_P: return MacKey::P;
-        case XKB_KEY_q: case XKB_KEY_Q: return MacKey::Q;
-        case XKB_KEY_r: case XKB_KEY_R: return MacKey::R;
-        case XKB_KEY_s: case XKB_KEY_S: return MacKey::S;
-        case XKB_KEY_t: case XKB_KEY_T: return MacKey::T;
-        case XKB_KEY_u: case XKB_KEY_U: return MacKey::U;
-        case XKB_KEY_v: case XKB_KEY_V: return MacKey::V;
-        case XKB_KEY_w: case XKB_KEY_W: return MacKey::W;
-        case XKB_KEY_x: case XKB_KEY_X: return MacKey::X;
-        case XKB_KEY_y: case XKB_KEY_Y: return MacKey::Y;
-        case XKB_KEY_z: case XKB_KEY_Z: return MacKey::Z;
+        case XKB_KEY_a: case XKB_KEY_A: return EngineKey::A;
+        case XKB_KEY_b: case XKB_KEY_B: return EngineKey::B;
+        case XKB_KEY_c: case XKB_KEY_C: return EngineKey::C;
+        case XKB_KEY_d: case XKB_KEY_D: return EngineKey::D;
+        case XKB_KEY_e: case XKB_KEY_E: return EngineKey::E;
+        case XKB_KEY_f: case XKB_KEY_F: return EngineKey::F;
+        case XKB_KEY_g: case XKB_KEY_G: return EngineKey::G;
+        case XKB_KEY_h: case XKB_KEY_H: return EngineKey::H;
+        case XKB_KEY_i: case XKB_KEY_I: return EngineKey::I;
+        case XKB_KEY_j: case XKB_KEY_J: return EngineKey::J;
+        case XKB_KEY_k: case XKB_KEY_K: return EngineKey::K;
+        case XKB_KEY_l: case XKB_KEY_L: return EngineKey::L;
+        case XKB_KEY_m: case XKB_KEY_M: return EngineKey::M;
+        case XKB_KEY_n: case XKB_KEY_N: return EngineKey::N;
+        case XKB_KEY_o: case XKB_KEY_O: return EngineKey::O;
+        case XKB_KEY_p: case XKB_KEY_P: return EngineKey::P;
+        case XKB_KEY_q: case XKB_KEY_Q: return EngineKey::Q;
+        case XKB_KEY_r: case XKB_KEY_R: return EngineKey::R;
+        case XKB_KEY_s: case XKB_KEY_S: return EngineKey::S;
+        case XKB_KEY_t: case XKB_KEY_T: return EngineKey::T;
+        case XKB_KEY_u: case XKB_KEY_U: return EngineKey::U;
+        case XKB_KEY_v: case XKB_KEY_V: return EngineKey::V;
+        case XKB_KEY_w: case XKB_KEY_W: return EngineKey::W;
+        case XKB_KEY_x: case XKB_KEY_X: return EngineKey::X;
+        case XKB_KEY_y: case XKB_KEY_Y: return EngineKey::Y;
+        case XKB_KEY_z: case XKB_KEY_Z: return EngineKey::Z;
 
         // Numbers
-        case XKB_KEY_0: case XKB_KEY_parenright: return MacKey::N0;
-        case XKB_KEY_1: case XKB_KEY_exclam: return MacKey::N1;
-        case XKB_KEY_2: case XKB_KEY_at: return MacKey::N2;
-        case XKB_KEY_3: case XKB_KEY_numbersign: return MacKey::N3;
-        case XKB_KEY_4: case XKB_KEY_dollar: return MacKey::N4;
-        case XKB_KEY_5: case XKB_KEY_percent: return MacKey::N5;
-        case XKB_KEY_6: case XKB_KEY_asciicircum: return MacKey::N6;
-        case XKB_KEY_7: case XKB_KEY_ampersand: return MacKey::N7;
-        case XKB_KEY_8: case XKB_KEY_asterisk: return MacKey::N8;
-        case XKB_KEY_9: case XKB_KEY_parenleft: return MacKey::N9;
+        case XKB_KEY_0: case XKB_KEY_parenright: return EngineKey::N0;
+        case XKB_KEY_1: case XKB_KEY_exclam: return EngineKey::N1;
+        case XKB_KEY_2: case XKB_KEY_at: return EngineKey::N2;
+        case XKB_KEY_3: case XKB_KEY_numbersign: return EngineKey::N3;
+        case XKB_KEY_4: case XKB_KEY_dollar: return EngineKey::N4;
+        case XKB_KEY_5: case XKB_KEY_percent: return EngineKey::N5;
+        case XKB_KEY_6: case XKB_KEY_asciicircum: return EngineKey::N6;
+        case XKB_KEY_7: case XKB_KEY_ampersand: return EngineKey::N7;
+        case XKB_KEY_8: case XKB_KEY_asterisk: return EngineKey::N8;
+        case XKB_KEY_9: case XKB_KEY_parenleft: return EngineKey::N9;
 
         // Punctuation
-        case XKB_KEY_space: return MacKey::SPACE;
-        case XKB_KEY_Return: return MacKey::RETURN;
-        case XKB_KEY_Tab: return MacKey::TAB;
-        case XKB_KEY_BackSpace: return MacKey::DELETE;
-        case XKB_KEY_Escape: return MacKey::ESC;
-        case XKB_KEY_comma: case XKB_KEY_less: return MacKey::COMMA;
-        case XKB_KEY_period: case XKB_KEY_greater: return MacKey::DOT;
-        case XKB_KEY_slash: case XKB_KEY_question: return MacKey::SLASH;
-        case XKB_KEY_semicolon: case XKB_KEY_colon: return MacKey::SEMICOLON;
-        case XKB_KEY_apostrophe: case XKB_KEY_quotedbl: return MacKey::QUOTE;
-        case XKB_KEY_bracketleft: case XKB_KEY_braceleft: return MacKey::LBRACKET;
-        case XKB_KEY_bracketright: case XKB_KEY_braceright: return MacKey::RBRACKET;
-        case XKB_KEY_backslash: case XKB_KEY_bar: return MacKey::BACKSLASH;
-        case XKB_KEY_minus: case XKB_KEY_underscore: return MacKey::MINUS;
-        case XKB_KEY_equal: case XKB_KEY_plus: return MacKey::EQUAL;
-        case XKB_KEY_grave: case XKB_KEY_asciitilde: return MacKey::BACKQUOTE;
+        case XKB_KEY_space: return EngineKey::SPACE;
+        case XKB_KEY_Return: return EngineKey::RETURN;
+        case XKB_KEY_Tab: return EngineKey::TAB;
+        case XKB_KEY_BackSpace: return EngineKey::DELETE;
+        case XKB_KEY_Escape: return EngineKey::ESC;
+        case XKB_KEY_comma: case XKB_KEY_less: return EngineKey::COMMA;
+        case XKB_KEY_period: case XKB_KEY_greater: return EngineKey::DOT;
+        case XKB_KEY_slash: case XKB_KEY_question: return EngineKey::SLASH;
+        case XKB_KEY_semicolon: case XKB_KEY_colon: return EngineKey::SEMICOLON;
+        case XKB_KEY_apostrophe: case XKB_KEY_quotedbl: return EngineKey::QUOTE;
+        case XKB_KEY_bracketleft: case XKB_KEY_braceleft: return EngineKey::LBRACKET;
+        case XKB_KEY_bracketright: case XKB_KEY_braceright: return EngineKey::RBRACKET;
+        case XKB_KEY_backslash: case XKB_KEY_bar: return EngineKey::BACKSLASH;
+        case XKB_KEY_minus: case XKB_KEY_underscore: return EngineKey::MINUS;
+        case XKB_KEY_equal: case XKB_KEY_plus: return EngineKey::EQUAL;
+        case XKB_KEY_grave: case XKB_KEY_asciitilde: return EngineKey::BACKQUOTE;
 
         // Arrow keys
-        case XKB_KEY_Left: return MacKey::LEFT;
-        case XKB_KEY_Right: return MacKey::RIGHT;
-        case XKB_KEY_Up: return MacKey::UP;
-        case XKB_KEY_Down: return MacKey::DOWN;
+        case XKB_KEY_Left: return EngineKey::LEFT;
+        case XKB_KEY_Right: return EngineKey::RIGHT;
+        case XKB_KEY_Up: return EngineKey::UP;
+        case XKB_KEY_Down: return EngineKey::DOWN;
 
-        default: return MacKey::UNKNOWN;
+        default: return EngineKey::UNKNOWN;
     }
 }
 
@@ -186,4 +186,4 @@ inline bool isNumberKey(uint32_t keysym) {
 
 } // namespace KeycodeMap
 
-#endif // GONHANH_KEYCODE_MAP_H
+#endif // HYPRKEY_KEYCODE_MAP_H

@@ -1,5 +1,5 @@
 # ============================================================================
-# Gõ Nhanh - Vietnamese Input Method Engine
+# HyprKey - Vietnamese Input Method for Linux (Fcitx5)
 # ============================================================================
 
 .DEFAULT_GOAL := help
@@ -11,35 +11,32 @@ NEXT_PATCH := $(shell echo $(VER) | awk -F. '{print $$1"."$$2"."$$3+1}')
 NEXT_MINOR := $(shell echo $(VER) | awk -F. '{print $$1"."$$2+1".0"}')
 NEXT_MAJOR := $(shell echo $(VER) | awk -F. '{print $$1+1".0.0"}')
 
+LINUX := platforms/linux
+
 # ============================================================================
 # Help
 # ============================================================================
 
 .PHONY: help
 help:
-	@echo "⚡ Gõ Nhanh - Vietnamese Input Method Engine"
+	@echo "⚡ HyprKey - Vietnamese Input Method for Linux"
 	@echo ""
 	@echo "Usage: make [target]"
 	@echo ""
 	@echo "\033[1;32mDev:\033[0m"
-	@echo "  test        Run Rust tests"
-	@echo "  format      Format code (Rust + Swift)"
-	@echo "  lint        Check lint (clippy + swiftformat)"
-	@echo "  build       Build + auto-open app"
-	@echo "  build-linux Build Linux Fcitx5"
-	@echo "  clean       Clean artifacts"
-	@echo ""
-	@echo "\033[1;32mDebug:\033[0m"
-	@echo "  watch       Tail debug log"
-	@echo "  perf        Check RAM/leaks"
-	@echo "  test-dict   Dictionary tests (VN: 100%, EN: 97%)"
-	@echo "  test-22k    Run heavy 22k tests + gen typing orders"
-	@echo "  test-100k   Run English 100k tests"
+	@echo "  test         Run Rust tests"
+	@echo "  test-linux   Run Fcitx5 addon tests (gtest + installer)"
+	@echo "  test-dict    Dictionary tests (VN: 100%, EN: 97%)"
+	@echo "  test-e2e     End-to-end Wayland test (needs a live session)"
+	@echo "  format       Format code (Rust)"
+	@echo "  lint         Check lint (clippy)"
+	@echo "  build        Build Rust core + Fcitx5 addon"
+	@echo "  clean        Clean artifacts"
 	@echo ""
 	@echo "\033[1;32mInstall:\033[0m"
-	@echo "  setup       Setup dev environment"
-	@echo "  install     Build + copy to /Applications"
-	@echo "  dmg         Create DMG installer"
+	@echo "  install      Build + install for current user"
+	@echo "  uninstall    Remove the user-local install"
+	@echo "  package      Build release tarball (hyprkey-linux.tar.gz)"
 	@echo ""
 	@echo "\033[1;32mRelease:\033[0m"
 	@echo "  release       Patch  $(TAG) → v$(NEXT_PATCH)"
@@ -51,87 +48,48 @@ help:
 # Development
 # ============================================================================
 
-.PHONY: test format lint build build-linux clean all
+.PHONY: test test-linux test-dict test-e2e format lint build clean all
 all: test build
 
 test:
 	@cd core && cargo test
+
+test-linux:
+	@$(LINUX)/scripts/test.sh
+
+test-dict:
 	@./scripts/test/dict.sh
+
+test-e2e:
+	@$(LINUX)/tests/e2e-wayland.sh
 
 format:
 	@cd core && cargo fmt
-	@command -v swiftformat >/dev/null 2>&1 && swiftformat platforms/macos --quiet || echo "⚠️  swiftformat not found. Run: brew install swiftformat"
 
 lint:
 	@cd core && cargo clippy -- -D warnings
-	@command -v swiftformat >/dev/null 2>&1 && swiftformat platforms/macos --lint || echo "⚠️  swiftformat not found"
 
-build: format ## Build core + macos app
-	@./scripts/build/core.sh
-	@./scripts/build/macos.sh
-	@./scripts/build/windows.sh
-	@killall GoNhanh 2>/dev/null || true
-	@sleep 0.5
-	@open platforms/macos/build/Release/GoNhanh.app
+build: format ## Build core + Fcitx5 addon
+	@$(LINUX)/scripts/build.sh
 
-build-linux: format
-	@cd platforms/linux && ./scripts/build.sh
-
-clean: ## Clean build + settings
+clean: ## Clean build artifacts
 	@cd core && cargo clean
-	@rm -rf platforms/macos/build
-	@rm -rf platforms/linux/build
-	@defaults delete org.gonhanh.GoNhanh 2>/dev/null || true
-	@osascript -e 'tell application "System Events"' -e 'repeat with i from (count of every login item) to 1 by -1' -e 'set li to login item i' -e 'if name of li is "GoNhanh" and path of li contains "/build/" then delete login item i' -e 'end repeat' -e 'end tell' 2>/dev/null || true
-	@echo "✅ Cleaned build artifacts + settings + all login items"
-
-# ============================================================================
-# Debug
-# ============================================================================
-
-.PHONY: watch perf test-22k test-100k test-dict
-watch:
-	@rm -f /tmp/gonhanh_debug.log && touch /tmp/gonhanh_debug.log
-	@echo "📋 Watching /tmp/gonhanh_debug.log (Ctrl+C to stop)"
-	@tail -f /tmp/gonhanh_debug.log
-
-test-22k: ## Run heavy 22k tests + generate typing orders
-	@cd core && cargo test -- --ignored --nocapture
-
-test-100k: ## Run English 100k tests
-	@cd core && cargo test --test english_100k_test -- --nocapture
-	@cd core && cargo test --test english_telex_patterns_test -- --nocapture
-
-test-dict: ## Run dictionary tests (VN: 100%, EN: 97%)
-	@./scripts/test/dict.sh
-
-perf:
-	@PID=$$(pgrep -f "GoNhanh.app" | head -1); \
-	if [ -n "$$PID" ]; then \
-		echo "📊 GoNhanh (PID $$PID)"; \
-		ps -o rss=,vsz= -p $$PID | awk '{printf "RAM: %.1f MB | VSZ: %.0f MB\n", $$1/1024, $$2/1024}'; \
-		echo "Threads: $$(ps -M -p $$PID | tail -n +2 | wc -l | tr -d ' ')"; \
-		leaks $$PID 2>/dev/null | grep -E "(Physical|leaked)" | head -3; \
-	else echo "GoNhanh not running"; fi
+	@rm -rf $(LINUX)/build
+	@echo "✅ Cleaned build artifacts"
 
 # ============================================================================
 # Install
 # ============================================================================
 
-.PHONY: setup install dmg
-setup: ## Setup dev environment
-	@./scripts/setup/macos.sh
+.PHONY: install uninstall package
+install: build ## Build + install for the current user
+	@$(LINUX)/scripts/install.sh
 
-install: build
-	@osascript -e 'tell application "System Events"' -e 'repeat with i from (count of every login item) to 1 by -1' -e 'set li to login item i' -e 'if name of li is "GoNhanh" and path of li contains "/build/" then delete login item i' -e 'end repeat' -e 'end tell' 2>/dev/null || true
-	@killall GoNhanh 2>/dev/null || true
-	@sleep 0.5
-	@cp -r platforms/macos/build/Release/GoNhanh.app /Applications/
-	@open /Applications/GoNhanh.app
+uninstall: ## Remove the user-local install
+	@$(LINUX)/scripts/install.sh --uninstall
 
-dmg: build ## Create DMG installer
-	@./scripts/release/dmg-background.sh
-	@./scripts/release/dmg.sh
+package: ## Build the release tarball
+	@$(LINUX)/scripts/package.sh "$(TAG)" "$(LINUX)/hyprkey-linux.tar.gz"
 
 # ============================================================================
 # Release (auto-versioning from git tags)
@@ -146,7 +104,7 @@ release: ## Patch release (1.0.9 → 1.0.10)
 	@./scripts/release/notes.sh v$(NEXT_PATCH) > /tmp/release_notes.md
 	@git tag -a v$(NEXT_PATCH) -F /tmp/release_notes.md --cleanup=verbatim
 	@git push origin main v$(NEXT_PATCH)
-	@echo "→ https://github.com/khaphanspace/gonhanh.org/releases"
+	@echo "→ https://github.com/tony/hyprkey/releases"
 
 release-minor: ## Minor release (1.0.9 → 1.1.0)
 	@git pull --rebase origin main --tags
@@ -155,7 +113,7 @@ release-minor: ## Minor release (1.0.9 → 1.1.0)
 	@./scripts/release/notes.sh v$(NEXT_MINOR) > /tmp/release_notes.md
 	@git tag -a v$(NEXT_MINOR) -F /tmp/release_notes.md --cleanup=verbatim
 	@git push origin main v$(NEXT_MINOR)
-	@echo "→ https://github.com/khaphanspace/gonhanh.org/releases"
+	@echo "→ https://github.com/tony/hyprkey/releases"
 
 release-major: ## Major release (1.0.9 → 2.0.0)
 	@git pull --rebase origin main --tags
@@ -164,9 +122,9 @@ release-major: ## Major release (1.0.9 → 2.0.0)
 	@./scripts/release/notes.sh v$(NEXT_MAJOR) > /tmp/release_notes.md
 	@git tag -a v$(NEXT_MAJOR) -F /tmp/release_notes.md --cleanup=verbatim
 	@git push origin main v$(NEXT_MAJOR)
-	@echo "→ https://github.com/khaphanspace/gonhanh.org/releases"
+	@echo "→ https://github.com/tony/hyprkey/releases"
 
 pre-release: ## Trigger pre-release build on CI
-	@gh workflow run pre-release.yml -f platform=macos -R khaphanspace/gonhanh.org
+	@gh workflow run pre-release.yml -R tony/hyprkey
 	@echo "✅ Pre-release build triggered"
-	@echo "→ https://github.com/khaphanspace/gonhanh.org/actions/workflows/pre-release.yml"
+	@echo "→ https://github.com/tony/hyprkey/actions/workflows/pre-release.yml"

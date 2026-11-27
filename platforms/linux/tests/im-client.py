@@ -17,10 +17,10 @@ def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--out", default="/tmp/im-client.out")
     parser.add_argument("--seconds", type=float, default=30.0)
-    parser.add_argument("--title", default="GoNhanh e2e")
+    parser.add_argument("--title", default="HyprKey e2e")
     args = parser.parse_args()
 
-    app = Gtk.Application(application_id="org.gonhanh.TestClient")
+    app = Gtk.Application(application_id="org.hyprkey.TestClient")
     state = {}
 
     def dump(widget):

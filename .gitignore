@@ -10,39 +10,21 @@ Cargo.lock
 # Node
 node_modules/
 
-# macOS
-*.xcuserstate
-xcuserdata/
-DerivedData/
-*.ipa
-*.dSYM.zip
-*.dSYM
+# Editor / OS noise
 .DS_Store
-platforms/macos/*.a
-platforms/macos/*.dylib
-platforms/macos/build/
-*.xcworkspace/
-project.xcworkspace/
-
-# Windows
-bin/
-obj/
-*.exe
-*.dll
-*.pdb
+*.swp
+*.swo
+*~
+.vscode/
+.idea/
 
 # Build artifacts
 *.o
 *.so
 *.profraw
 *.profdata
-
-# IDE
-.vscode/
-.idea/
-*.swp
-*.swo
-*~
+platforms/linux/build/
+platforms/linux/hyprkey-linux.tar.gz
 
 # Agent configs (not project-specific)
 .claude/*

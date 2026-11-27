@@ -9,7 +9,7 @@ LINUX_DIR="$(dirname "$SCRIPT_DIR")"
 ROOT_DIR="$(dirname "$(dirname "$LINUX_DIR")")"
 CORE_DIR="$ROOT_DIR/core"
 
-echo "=== Running Gõ Nhanh Linux Tests ==="
+echo "=== Running HyprKey Linux Tests ==="
 echo ""
 
 # Step 1: Build Rust core (required for RustBridge tests)

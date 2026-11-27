@@ -1,1 +1,0 @@
-/usr/bin/c++ -O3 -DNDEBUG -Wl,--dependency-file=CMakeFiles/headless_engine_test.dir/link.d CMakeFiles/headless_engine_test.dir/tests/HeadlessEngineTest.cpp.o -o headless_engine_test  /usr/lib/libFcitx5Core.so /usr/lib/libFcitx5Config.so /usr/lib/libFcitx5Utils.so

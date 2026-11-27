@@ -5,7 +5,7 @@
 
 #include "KeycodeMap.h"
 
-namespace GoNhanh {
+namespace HyprKey {
 
 namespace {
 
@@ -39,28 +39,28 @@ std::string dropLastChars(const std::string& text, int count) {
 
 } // namespace
 
-GoNhanhEngine::GoNhanhEngine(fcitx::Instance* instance)
+HyprKeyEngine::HyprKeyEngine(fcitx::Instance* instance)
     : instance_(instance),
-      factory_([](fcitx::InputContext& ic) { return new GoNhanhState(&ic); }) {
+      factory_([](fcitx::InputContext& ic) { return new HyprKeyState(&ic); }) {
     RustBridge::initialize();
     applyConfig();
     RustBridge::clearAll();
     instance_->inputContextManager().registerProperty("goNhanhState", &factory_);
-    GONHANH_INFO() << "GoNhanh engine initialized";
+    HYPRKEY_INFO() << "HyprKey engine initialized";
 }
 
-GoNhanhEngine::~GoNhanhEngine() { GONHANH_INFO() << "GoNhanh engine destroyed"; }
+HyprKeyEngine::~HyprKeyEngine() { HYPRKEY_INFO() << "HyprKey engine destroyed"; }
 
-void GoNhanhEngine::reloadConfig() { applyConfig(); }
+void HyprKeyEngine::reloadConfig() { applyConfig(); }
 
-void GoNhanhEngine::setConfig(const fcitx::RawConfig& config) {
+void HyprKeyEngine::setConfig(const fcitx::RawConfig& config) {
     config_.load(config, true);
-    fcitx::safeSaveAsIni(config_, "conf/gonhanh.conf");
+    fcitx::safeSaveAsIni(config_, "conf/hyprkey.conf");
     applyConfig();
 }
 
-void GoNhanhEngine::applyConfig() {
-    currentMethod_ = *config_.method == GoNhanhMethod::VNI ? InputMethod::VNI
+void HyprKeyEngine::applyConfig() {
+    currentMethod_ = *config_.method == HyprKeyMethod::VNI ? InputMethod::VNI
                                                           : InputMethod::Telex;
     RustBridge::setMethod(currentMethod_);
     RustBridge::setEnabled(true);
@@ -71,7 +71,7 @@ void GoNhanhEngine::applyConfig() {
                            *config_.freeTone);
 }
 
-void GoNhanhEngine::updatePreeditPanel(fcitx::InputContext* ic,
+void HyprKeyEngine::updatePreeditPanel(fcitx::InputContext* ic,
                                        const std::string& text) {
     fcitx::Text preedit;
     if (!text.empty()) {
@@ -83,7 +83,7 @@ void GoNhanhEngine::updatePreeditPanel(fcitx::InputContext* ic,
     ic->updateUserInterface(fcitx::UserInterfaceComponent::InputPanel);
 }
 
-void GoNhanhEngine::showText(fcitx::InputContext* ic, GoNhanhState* state,
+void HyprKeyEngine::showText(fcitx::InputContext* ic, HyprKeyState* state,
                             const std::string& text) {
     state->setPreedit(text);
 
@@ -108,7 +108,7 @@ void GoNhanhEngine::showText(fcitx::InputContext* ic, GoNhanhState* state,
     state->setCommittedText(text);
 }
 
-void GoNhanhEngine::finishText(fcitx::InputContext* ic, GoNhanhState* state,
+void HyprKeyEngine::finishText(fcitx::InputContext* ic, HyprKeyState* state,
                                bool keepText) {
     const std::string text = state->preedit();
 
@@ -129,7 +129,7 @@ void GoNhanhEngine::finishText(fcitx::InputContext* ic, GoNhanhState* state,
     state->setCommittedText(std::string());
 }
 
-void GoNhanhEngine::activate(const fcitx::InputMethodEntry&, fcitx::InputContextEvent& event) {
+void HyprKeyEngine::activate(const fcitx::InputMethodEntry&, fcitx::InputContextEvent& event) {
     auto* ic = event.inputContext();
     auto* state = ic ? getState(ic) : nullptr;
     RustBridge::clearAll();
@@ -140,7 +140,7 @@ void GoNhanhEngine::activate(const fcitx::InputMethodEntry&, fcitx::InputContext
     }
 }
 
-void GoNhanhEngine::deactivate(const fcitx::InputMethodEntry&, fcitx::InputContextEvent& event) {
+void HyprKeyEngine::deactivate(const fcitx::InputMethodEntry&, fcitx::InputContextEvent& event) {
     auto* ic = event.inputContext();
     auto* state = ic ? getState(ic) : nullptr;
     RustBridge::clearAll();
@@ -149,7 +149,7 @@ void GoNhanhEngine::deactivate(const fcitx::InputMethodEntry&, fcitx::InputConte
     }
 }
 
-void GoNhanhEngine::reset(const fcitx::InputMethodEntry&, fcitx::InputContextEvent& event) {
+void HyprKeyEngine::reset(const fcitx::InputMethodEntry&, fcitx::InputContextEvent& event) {
     auto* ic = event.inputContext();
     auto* state = ic ? getState(ic) : nullptr;
     RustBridge::clearAll();
@@ -158,7 +158,7 @@ void GoNhanhEngine::reset(const fcitx::InputMethodEntry&, fcitx::InputContextEve
     }
 }
 
-void GoNhanhEngine::keyEvent(const fcitx::InputMethodEntry&, fcitx::KeyEvent& keyEvent) {
+void HyprKeyEngine::keyEvent(const fcitx::InputMethodEntry&, fcitx::KeyEvent& keyEvent) {
     if (keyEvent.isRelease()) {
         return;
     }
@@ -207,11 +207,11 @@ void GoNhanhEngine::keyEvent(const fcitx::InputMethodEntry&, fcitx::KeyEvent& ke
     // arrives as punctuation (@ # $ …) and is treated as a break key instead.
     constexpr bool shift = false;
 
-    GONHANH_DEBUG() << "key sym=" << keysym << " caps=" << caps
+    HYPRKEY_DEBUG() << "key sym=" << keysym << " caps=" << caps
                     << " shiftState=" << states.test(fcitx::KeyState::Shift);
 
-    const uint16_t keycode = KeycodeMap::keysymToMacKeycode(keysym);
-    if (keycode == KeycodeMap::MacKey::UNKNOWN) {
+    const uint16_t keycode = KeycodeMap::keysymToKeycode(keysym);
+    if (keycode == KeycodeMap::EngineKey::UNKNOWN) {
         return;
     }
 
@@ -266,6 +266,6 @@ void GoNhanhEngine::keyEvent(const fcitx::InputMethodEntry&, fcitx::KeyEvent& ke
     }
 }
 
-} // namespace GoNhanh
+} // namespace HyprKey
 
-FCITX_ADDON_FACTORY(GoNhanh::GoNhanhEngineFactory);
+FCITX_ADDON_FACTORY(HyprKey::HyprKeyEngineFactory);

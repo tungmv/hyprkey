@@ -1,4 +1,4 @@
-// Headless end-to-end tests for the GoNhanh Fcitx5 addon.
+// Headless end-to-end tests for the HyprKey Fcitx5 addon.
 //
 // A real Fcitx5 Instance loads the built addon, and a recording InputContext
 // stands in for the application. That exercises the whole key path — preedit
@@ -208,18 +208,18 @@ void checkWord(Harness& harness, const std::string& client, const char* typed,
 }
 
 void runCases(Instance& instance, const std::string& client) {
-    auto* addon = instance.addonManager().addon("gonhanh", true);
+    auto* addon = instance.addonManager().addon("hyprkey", true);
     if (!addon) {
-        std::cerr << "the gonhanh addon is not available\n";
+        std::cerr << "the hyprkey addon is not available\n";
         std::exit(2);
     }
     auto* engine = dynamic_cast<InputMethodEngine*>(addon);
     if (!engine) {
-        std::cerr << "the gonhanh addon is not an input method engine\n";
+        std::cerr << "the hyprkey addon is not an input method engine\n";
         std::exit(2);
     }
 
-    InputMethodEntry entry("gonhanh", "gonhanh", "vi", "gonhanh");
+    InputMethodEntry entry("hyprkey", "hyprkey", "vi", "hyprkey");
     Harness harness(instance, engine, entry, client == "preedit");
     const bool withPreedit = harness.supportsPreedit();
 

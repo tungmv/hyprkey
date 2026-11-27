@@ -1,5 +1,0 @@
-if(EXISTS "/home/tony/Projects/gonhanh/platforms/linux/build/keycodemap_test_e3b0c442_tests.cmake")
-  include("/home/tony/Projects/gonhanh/platforms/linux/build/keycodemap_test_e3b0c442_tests.cmake")
-else()
-  add_test(keycodemap_test_NOT_BUILT keycodemap_test_NOT_BUILT)
-endif()

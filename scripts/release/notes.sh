@@ -50,7 +50,7 @@ COMMIT_COUNT=$(echo "$COMMITS" | wc -l | tr -d ' ')
 info "📊 Found $COMMIT_COUNT commits"
 
 # Resolve GitHub usernames for each commit (PR → commit hash fallback)
-REPO="khaphanspace/gonhanh.org"
+REPO="tungmv/hyprkey"
 FORMATTED_COMMITS=$(echo "$COMMITS" | while IFS='|' read -r msg hash author; do
     login=""
     # Try 1: PR author (most accurate for external contributors)
@@ -76,7 +76,7 @@ DIFF_STAT=$(git diff "$FROM_REF"..HEAD --stat 2>/dev/null)
 DIFF_CONTENT=$(git diff "$FROM_REF"..HEAD --no-color 2>/dev/null | head -800)
 
 # Build prompt for Codex
-PROMPT="Generate release notes for 'Gõ Nhanh' $VERSION (Vietnamese IME for macOS/Linux).
+PROMPT="Generate release notes for 'HyprKey' $VERSION (Vietnamese IME for Linux, Fcitx5 addon).
 
 OUTPUT FORMAT - Follow this EXACTLY:
 ## What's Changed
@@ -90,14 +90,14 @@ OUTPUT FORMAT - Follow this EXACTLY:
 ### 🐛 Bug Fixes
 - Fix description here
 
-**Full Changelog**: https://github.com/khaphanspace/gonhanh.org/compare/$FROM_REF...$VERSION
+**Full Changelog**: https://github.com/tungmv/hyprkey/compare/$FROM_REF...$VERSION
 
 RULES:
 1. Output ONLY markdown, start with '## What's Changed'
 2. Group by type IN THIS ORDER: Features (new), Improvements (refactor/perf/docs), Fixes (bugs)
 3. Skip empty sections - only include sections with actual changes
 4. Each item: 1 line, user-facing impact, Vietnamese preferred (tech terms in English OK)
-5. Platform prefix if applicable: (macOS), (linux). Always lowercase except macOS.
+5. Platform prefix if applicable, e.g. (linux), (fcitx5), (cli). Keep it lowercase.
 6. Combine related commits into single items
 7. Ignore: release commits, version bumps, trivial changes
 8. IMPORTANT: If a commit has a PR reference like (#NNN), ALWAYS keep it at the END of the bullet line in exact format (#NNN). Never change to (Issue #NNN) or drop it.

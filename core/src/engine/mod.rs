@@ -537,22 +537,22 @@ impl Engine {
     /// Handle key event - main entry point
     ///
     /// # Arguments
-    /// * `key` - macOS virtual keycode
+    /// * `key` - engine keycode
     /// * `caps` - true if Caps Lock is active (for uppercase letters)
-    /// * `ctrl` - true if Cmd/Ctrl/Alt is pressed (bypasses IME)
+    /// * `ctrl` - true if Ctrl/Alt/Super is pressed (bypasses IME)
     pub fn on_key(&mut self, key: u16, caps: bool, ctrl: bool) -> Result {
         self.on_key_ext(key, caps, ctrl, false)
     }
 
     /// Handle key event with actual Unicode character for shortcuts.
     ///
-    /// Used for Option-modified keys on macOS where the keycode doesn't change
-    /// but the character is different (e.g., Option+V produces √).
+    /// Used by frontends where the keycode doesn't change but the produced
+    /// character does (e.g. a composed or symbol key).
     ///
     /// # Arguments
-    /// * `key` - macOS virtual keycode
+    /// * `key` - engine keycode
     /// * `caps` - true if Caps Lock is active
-    /// * `ctrl` - true if Cmd/Ctrl is pressed (bypasses IME)
+    /// * `ctrl` - true if Ctrl/Alt/Super is pressed (bypasses IME)
     /// * `shift` - true if Shift is pressed
     /// * `ch` - The actual Unicode character. If Some, uses this for shortcut matching.
     ///
@@ -572,7 +572,7 @@ impl Engine {
             return self.on_key_ext(key, caps, ctrl, shift);
         };
 
-        // Issue #363: When ctrl=true but ch is provided (Option+key on macOS),
+        // Issue #363: when ctrl=true but ch is provided (a composed symbol key),
         // skip Vietnamese transforms but still accumulate for shortcut matching.
         // Platform passes ctrl=true to bypass Telex/VNI, but shortcuts like √√→✅
         // need the character to be accumulated in shortcut_prefix.
@@ -631,9 +631,9 @@ impl Engine {
     /// Handle key event with extended parameters
     ///
     /// # Arguments
-    /// * `key` - macOS virtual keycode
+    /// * `key` - engine keycode
     /// * `caps` - true if Caps Lock is active (for uppercase letters)
-    /// * `ctrl` - true if Cmd/Ctrl/Alt is pressed (bypasses IME)
+    /// * `ctrl` - true if Ctrl/Alt/Super is pressed (bypasses IME)
     /// * `shift` - true if Shift key is pressed (for symbols like @, #, $)
     pub fn on_key_ext(&mut self, key: u16, caps: bool, ctrl: bool, shift: bool) -> Result {
         // Issue #129: Process shortcuts even when IME is disabled

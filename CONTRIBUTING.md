@@ -1,77 +1,102 @@
-# Contributing to Gõ Nhanh
+# Contributing to HyprKey
 
 Thank you for your interest in contributing! 🎉
+
+HyprKey is a Vietnamese input method for Linux: a Rust core plus an Fcitx5
+addon in `platforms/linux/`.
 
 ## Getting Started
 
 1. Fork the repository
-2. Clone your fork: `git clone https://github.com/khaphanspace/gonhanh.org`
-3. Run setup: `./scripts/setup/macos.sh`
+2. Clone your fork: `git clone https://github.com/<you>/hyprkey`
+3. Install the build dependencies (see below)
 4. Create a branch: `git checkout -b feature/my-feature`
+
+## Build Dependencies
+
+```bash
+# Ubuntu/Debian
+sudo apt install cmake pkg-config fcitx5 libfcitx5core-dev \
+  libfcitx5config-dev libfcitx5utils-dev fcitx5-modules-dev \
+  libxkbcommon-dev libgtest-dev
+
+# Fedora
+sudo dnf install cmake pkg-config fcitx5 fcitx5-devel \
+  libxkbcommon-devel gtest-devel
+
+# Arch
+sudo pacman -S cmake pkg-config fcitx5 xkbcommon gtest
+```
+
+Plus a stable Rust toolchain.
 
 ## Development Workflow
 
-### For Rust Core
+### For the Rust core
 
 ```bash
 cd core
 
-# Make changes to src/
-
-# Run tests
-cargo test
-
-# Check formatting
-cargo fmt --check
-
-# Run linter
-cargo clippy
-
-# Build
+cargo test          # run the suite
+cargo fmt           # format
+cargo clippy -- -D warnings
 cargo build --release
 ```
 
-### For macOS UI
+### For the Fcitx5 addon
 
-1. Open `platforms/macos/GoNhanh.xcodeproj` in Xcode
-2. Make changes to Swift files
-3. Test in Xcode
-4. Build and run
+```bash
+./platforms/linux/scripts/build.sh
+./platforms/linux/scripts/test.sh
+
+# install for your user, then log out/in
+./platforms/linux/scripts/install.sh
+hk on
+```
+
+The addon is a thin layer: keysym mapping, FFI calls, and text commit. If you
+find yourself writing Vietnamese linguistics in C++, the logic belongs in
+`core/` instead.
 
 ## Coding Standards
 
 ### Rust
 
 - Follow [Rust API Guidelines](https://rust-lang.github.io/api-guidelines/)
-- Run `cargo fmt` before committing
+- `cargo fmt` before committing
 - No `cargo clippy` warnings
-- Add tests for new features
-- Document public APIs
+- Zero production dependencies in the core
+- Add tests for new behaviour; reported regressions go in
+  `core/tests/bug_reports_test.rs`
 
-### Swift
+### C++
 
-- Follow [Swift Style Guide](https://google.github.io/swift/)
-- Use SwiftUI best practices
-- Add comments for complex logic
+- C++20, `-Wall -Wextra -Wpedantic` clean
+- No logic that belongs in the Rust core
+- Keep the `ImeResult` layout assertions in `RustBridge.h` intact
+
+### Shell
+
+- `#!/usr/bin/env bash` with `set -euo pipefail`
+- Installers must be idempotent and preserve configuration they did not create
 
 ## Commit Messages
 
 Follow [Conventional Commits](https://www.conventionalcommits.org/):
 
 ```
-feat: add VNI support
-fix: keyboard hook on Sonoma
+feat: add VNI support for symbols
+fix: keep tone placement for ươ syllables
 docs: update installation guide
-test: add engine tests
+test: add engine regression cases
 ```
 
 ## Pull Requests
 
-1. Update documentation if needed
-2. Add tests for new features
-3. Ensure all tests pass
-4. Update CHANGELOG.md
-5. Create PR with clear description
+1. Update documentation if behaviour changes
+2. Add tests for new features and bug fixes
+3. Ensure all tests pass (`make test && make test-linux`)
+4. Create a PR with a clear description
 
 ### PR Template
 
@@ -95,7 +120,6 @@ How did you test this?
 
 - [ ] Tests pass
 - [ ] Documentation updated
-- [ ] CHANGELOG.md updated
 ```
 
 ## Code Review
@@ -103,7 +127,6 @@ How did you test this?
 - Be respectful and constructive
 - Focus on code, not the person
 - Suggest improvements, don't demand
-- Approve when ready
 
 ## Questions?
 

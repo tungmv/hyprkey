@@ -2,27 +2,27 @@
 set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-PREFIX="${GONHANH_PREFIX:-$(cd "$SCRIPT_DIR/.." && pwd)}"
+PREFIX="${HYPRKEY_PREFIX:-$(cd "$SCRIPT_DIR/.." && pwd)}"
 CONFIG_HOME="${XDG_CONFIG_HOME:-$HOME/.config}"
-STATE_DIR="$PREFIX/share/gonhanh"
-METHOD_FILE="$CONFIG_HOME/gonhanh/method"
+STATE_DIR="$PREFIX/share/hyprkey"
+METHOD_FILE="$CONFIG_HOME/hyprkey/method"
 VERSION="$(sed -n '1p' "$STATE_DIR/version" 2>/dev/null || true)"
 VERSION="${VERSION:-unknown}"
 
 usage() {
     cat <<'EOF'
-Gõ Nhanh - Vietnamese Input Method
+HyprKey - Vietnamese Input Method
 
-Cách dùng: gn [lệnh]
+Cách dùng: hk [lệnh]
 
-  on           Chọn và bật Gõ Nhanh
-  off          Tắt Gõ Nhanh nếu đang được chọn
-  toggle       Bật/tắt Gõ Nhanh (mặc định)
-  telex        Chuyển sang Telex và bật Gõ Nhanh
-  vni          Chuyển sang VNI và bật Gõ Nhanh
-  status       Xem trạng thái riêng của Gõ Nhanh
+  on           Chọn và bật HyprKey
+  off          Tắt HyprKey nếu đang được chọn
+  toggle       Bật/tắt HyprKey (mặc định)
+  telex        Chuyển sang Telex và bật HyprKey
+  vni          Chuyển sang VNI và bật HyprKey
+  status       Xem trạng thái riêng của HyprKey
   update       Cài bản phát hành Linux mới nhất
-  uninstall    Gỡ Gõ Nhanh, giữ nguyên input method khác
+  uninstall    Gỡ HyprKey, giữ nguyên input method khác
   version      Xem phiên bản
   help         Hiển thị trợ giúp
 EOF
@@ -44,7 +44,7 @@ state() {
 }
 
 is_active() {
-    [[ "$(current_im)" == "gonhanh" && "$(state)" == "2" ]]
+    [[ "$(current_im)" == "hyprkey" && "$(state)" == "2" ]]
 }
 
 show_status() {
@@ -54,7 +54,7 @@ show_status() {
     method="${method:-telex}"
     active_name="$(current_im)"
     if is_active; then
-        printf '● BẬT │ %s │ gonhanh\n' "$method"
+        printf '● BẬT │ %s │ hyprkey\n' "$method"
     elif [[ -n "$active_name" ]]; then
         printf '○ TẮT │ %s │ input method hiện tại: %s\n' "$method" "$active_name"
     else
@@ -64,8 +64,8 @@ show_status() {
 
 activate() {
     require_remote
-    fcitx5-remote -s gonhanh >/dev/null 2>&1 ||
-        fail "Fcitx5 chưa nhận addon gonhanh. Hãy đăng nhập lại hoặc chạy fcitx5 -r."
+    fcitx5-remote -s hyprkey >/dev/null 2>&1 ||
+        fail "Fcitx5 chưa nhận addon hyprkey. Hãy đăng nhập lại hoặc chạy fcitx5 -r."
 }
 
 set_method() {
@@ -87,14 +87,14 @@ case "${1:-toggle}" in
     off)
         require_remote
         if is_active; then
-            fcitx5-remote -c >/dev/null 2>&1 || fail "Không thể tắt Gõ Nhanh"
+            fcitx5-remote -c >/dev/null 2>&1 || fail "Không thể tắt HyprKey"
         fi
         show_status
         ;;
     toggle)
         require_remote
         if is_active; then
-            fcitx5-remote -c >/dev/null 2>&1 || fail "Không thể tắt Gõ Nhanh"
+            fcitx5-remote -c >/dev/null 2>&1 || fail "Không thể tắt HyprKey"
         else
             activate
         fi
@@ -107,11 +107,11 @@ case "${1:-toggle}" in
         show_status
         ;;
     version|-v|--version)
-        printf 'Gõ Nhanh v%s\n' "$VERSION"
+        printf 'HyprKey v%s\n' "$VERSION"
         ;;
     update)
         command -v curl >/dev/null 2>&1 || fail "Không tìm thấy curl"
-        curl -fsSL https://raw.githubusercontent.com/khaphanspace/gonhanh.org/main/scripts/setup/linux.sh | bash
+        curl -fsSL https://raw.githubusercontent.com/tungmv/hyprkey/main/scripts/setup/linux.sh | bash
         ;;
     uninstall)
         [[ -x "$STATE_DIR/install.sh" ]] || fail "Không tìm thấy trình gỡ cài đặt"

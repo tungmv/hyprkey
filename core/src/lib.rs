@@ -1,4 +1,4 @@
-//! Gõ Nhanh Vietnamese IME Core
+//! HyprKey Vietnamese IME Core
 //!
 //! Simple Vietnamese input method engine supporting Telex and VNI.
 //!
@@ -57,7 +57,7 @@ pub extern "C" fn ime_init() {
 /// Process a key event and return the result.
 ///
 /// # Arguments
-/// * `key` - macOS virtual keycode (0-127 for standard keys)
+/// * `key` - engine keycode (see `data/keys.rs`)
 /// * `caps` - true if CapsLock is pressed (for uppercase letters)
 /// * `ctrl` - true if Cmd/Ctrl/Alt is pressed (bypasses IME)
 ///
@@ -88,7 +88,7 @@ pub extern "C" fn ime_key(key: u16, caps: bool, ctrl: bool) -> *mut Result {
 /// Process a key event with extended parameters.
 ///
 /// # Arguments
-/// * `key` - macOS virtual keycode (0-127 for standard keys)
+/// * `key` - engine keycode (see `data/keys.rs`)
 /// * `caps` - true if CapsLock is pressed (for uppercase letters)
 /// * `ctrl` - true if Cmd/Ctrl/Alt is pressed (bypasses IME)
 /// * `shift` - true if Shift key is pressed (for symbols like @, #, $)
@@ -116,11 +116,11 @@ pub extern "C" fn ime_key_ext(key: u16, caps: bool, ctrl: bool, shift: bool) -> 
 
 /// Process a key event with the actual Unicode character.
 ///
-/// Used for Option-modified keys on macOS where the keycode doesn't change
-/// but the actual character is different (e.g., Option+V produces √).
+/// Used by frontends where the keycode doesn't change but the produced
+/// character does (e.g. a composed/symbol key).
 ///
 /// # Arguments
-/// * `key` - macOS virtual keycode (0-127 for standard keys)
+/// * `key` - engine keycode (see `data/keys.rs`)
 /// * `caps` - true if CapsLock is pressed (for uppercase letters)
 /// * `ctrl` - true if Cmd/Ctrl is pressed (bypasses IME)
 /// * `shift` - true if Shift key is pressed
@@ -132,10 +132,10 @@ pub extern "C" fn ime_key_ext(key: u16, caps: bool, ctrl: bool, shift: bool) -> 
 /// * `null` if engine not initialized
 ///
 /// # Example
-/// When Option+V is pressed on macOS:
-/// - keycode is still V (9)
+/// A symbol key that reports keycode V but produces √:
+/// - keycode is still V
 /// - char_code is √ (0x221A)
-/// - Engine uses √ for shortcut matching, allowing shortcuts like √√ → ✅
+/// - the engine uses √ for shortcut matching, allowing shortcuts like √√ → ✅
 #[no_mangle]
 pub extern "C" fn ime_key_with_char(
     key: u16,

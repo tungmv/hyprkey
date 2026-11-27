@@ -1,8 +1,8 @@
 {
-  "name": "gonhanh",
+  "name": "hyprkey",
   "version": "1.0.0",
-  "description": "Gõ Nhanh - High-performance Vietnamese input method engine",
-  "author": "Kha Phan <nhatkha1407@gmail.com>",
+  "description": "HyprKey - High-performance Vietnamese input method engine",
+  "author": "tungmv",
   "scripts": {
     "semantic-release": "semantic-release"
   },

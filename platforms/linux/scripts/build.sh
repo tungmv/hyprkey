@@ -15,7 +15,7 @@ if [[ "$1" == "--debug" ]]; then
     BUILD_TYPE="Debug"
 fi
 
-echo "=== Building Gõ Nhanh Linux (Fcitx5) ==="
+echo "=== Building HyprKey Linux (Fcitx5) ==="
 echo "Build type: $BUILD_TYPE"
 echo ""
 
@@ -40,13 +40,13 @@ else
 fi
 
 # Verify library exists
-if [[ ! -f "$RUST_TARGET_DIR/libgonhanh_core.so" ]]; then
-    echo "Error: Rust library not found at $RUST_TARGET_DIR/libgonhanh_core.so"
+if [[ ! -f "$RUST_TARGET_DIR/libhyprkey_core.so" ]]; then
+    echo "Error: Rust library not found at $RUST_TARGET_DIR/libhyprkey_core.so"
     echo "Build failed. Check cargo output above."
     exit 1
 fi
 
-echo "Rust core built: $RUST_TARGET_DIR/libgonhanh_core.so"
+echo "Rust core built: $RUST_TARGET_DIR/libhyprkey_core.so"
 echo ""
 
 # Step 2: Build C++ addon
@@ -60,10 +60,10 @@ make -j$(nproc)
 
 echo ""
 echo "=== Build complete ==="
-echo "Addon: $LINUX_DIR/build/gonhanh.so"
+echo "Addon: $LINUX_DIR/build/hyprkey.so"
 echo ""
 echo "To install (user-local):"
-echo "  make install-user"
+echo "  make install"
 echo ""
 echo "To install (system-wide, requires sudo):"
-echo "  sudo make install"
+echo "  sudo cmake --install build"

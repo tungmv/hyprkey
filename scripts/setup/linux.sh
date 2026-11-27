@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-REPO="khaphanspace/gonhanh.org"
-ASSET_NAME="gonhanh-linux.tar.gz"
+REPO="tungmv/hyprkey"
+ASSET_NAME="hyprkey-linux.tar.gz"
 TMP_DIR="$(mktemp -d)"
 trap 'rm -rf "$TMP_DIR"' EXIT
 
@@ -59,11 +59,11 @@ install_release() {
     version="$(latest_version)"
     [[ -n "$version" ]] || { log_error "Không xác định được phiên bản mới nhất"; exit 1; }
     archive="$TMP_DIR/$ASSET_NAME"
-    package_dir="$TMP_DIR/gonhanh-linux"
+    package_dir="$TMP_DIR/hyprkey-linux"
 
     printf '\n'
     printf "${GREEN}━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━${NC}\n"
-    printf "${GREEN}  Gõ Nhanh v%s - Linux x86_64${NC}\n" "$version"
+    printf "${GREEN}  HyprKey v%s - Linux x86_64${NC}\n" "$version"
     printf "${GREEN}━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━${NC}\n\n"
 
     log_info "Tải $ASSET_NAME..."
@@ -72,14 +72,14 @@ install_release() {
         -o "$archive"
     tar -xzf "$archive" -C "$TMP_DIR"
     [[ -x "$package_dir/install.sh" ]] || {
-        log_error "Archive không đúng định dạng: thiếu gonhanh-linux/install.sh"
+        log_error "Archive không đúng định dạng: thiếu hyprkey-linux/install.sh"
         exit 1
     }
 
-    GONHANH_VERSION="$version" "$package_dir/install.sh"
+    HYPRKEY_VERSION="$version" "$package_dir/install.sh"
     command -v im-config >/dev/null 2>&1 && im-config -n fcitx5 >/dev/null 2>&1 || true
     command -v imsettings-switch >/dev/null 2>&1 && imsettings-switch fcitx5 >/dev/null 2>&1 || true
-    log_ok "Đã cài Gõ Nhanh v$version"
+    log_ok "Đã cài HyprKey v$version"
 }
 
 print_summary() {
@@ -87,8 +87,8 @@ print_summary() {
     printf "${GREEN}Cài đặt hoàn tất.${NC}\n"
     printf '  1. Đăng xuất rồi đăng nhập lại để desktop nạp cấu hình Fcitx5.\n'
     printf '  2. Chạy: source ~/.profile\n'
-    printf '  3. Chạy: gn on\n'
-    printf '  4. Nếu cần, mở fcitx5-configtool để kiểm tra Gõ Nhanh.\n\n'
+    printf '  3. Chạy: hk on\n'
+    printf '  4. Nếu cần, mở fcitx5-configtool để kiểm tra HyprKey.\n\n'
     log_warn "Các input method hiện có (ví dụ Bamboo) được giữ nguyên."
 }
 
