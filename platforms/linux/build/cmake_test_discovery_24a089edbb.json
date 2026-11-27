@@ -1,0 +1,102 @@
+{
+  "tests": 18,
+  "name": "AllTests",
+  "testsuites": [
+    {
+      "name": "KeycodeMapTest",
+      "tests": 18,
+      "testsuite": [
+        {
+          "name": "LowercaseLetters",
+          "file": "\/home\/tony\/Projects\/gonhanh\/platforms\/linux\/tests\/KeycodeMapTest.cpp",
+          "line": 13
+        },
+        {
+          "name": "UppercaseLetters",
+          "file": "\/home\/tony\/Projects\/gonhanh\/platforms\/linux\/tests\/KeycodeMapTest.cpp",
+          "line": 43
+        },
+        {
+          "name": "NumberKeys",
+          "file": "\/home\/tony\/Projects\/gonhanh\/platforms\/linux\/tests\/KeycodeMapTest.cpp",
+          "line": 55
+        },
+        {
+          "name": "ShiftedNumberSymbols",
+          "file": "\/home\/tony\/Projects\/gonhanh\/platforms\/linux\/tests\/KeycodeMapTest.cpp",
+          "line": 68
+        },
+        {
+          "name": "PunctuationKeys",
+          "file": "\/home\/tony\/Projects\/gonhanh\/platforms\/linux\/tests\/KeycodeMapTest.cpp",
+          "line": 86
+        },
+        {
+          "name": "BracketKeys",
+          "file": "\/home\/tony\/Projects\/gonhanh\/platforms\/linux\/tests\/KeycodeMapTest.cpp",
+          "line": 99
+        },
+        {
+          "name": "ArrowKeys",
+          "file": "\/home\/tony\/Projects\/gonhanh\/platforms\/linux\/tests\/KeycodeMapTest.cpp",
+          "line": 110
+        },
+        {
+          "name": "UnknownKeysReturnUnknown",
+          "file": "\/home\/tony\/Projects\/gonhanh\/platforms\/linux\/tests\/KeycodeMapTest.cpp",
+          "line": 121
+        },
+        {
+          "name": "BreakKeysDetected",
+          "file": "\/home\/tony\/Projects\/gonhanh\/platforms\/linux\/tests\/KeycodeMapTest.cpp",
+          "line": 136
+        },
+        {
+          "name": "NonBreakKeysNotDetected",
+          "file": "\/home\/tony\/Projects\/gonhanh\/platforms\/linux\/tests\/KeycodeMapTest.cpp",
+          "line": 152
+        },
+        {
+          "name": "LetterKeysDetected",
+          "file": "\/home\/tony\/Projects\/gonhanh\/platforms\/linux\/tests\/KeycodeMapTest.cpp",
+          "line": 165
+        },
+        {
+          "name": "NonLetterKeysNotDetected",
+          "file": "\/home\/tony\/Projects\/gonhanh\/platforms\/linux\/tests\/KeycodeMapTest.cpp",
+          "line": 174
+        },
+        {
+          "name": "NumberKeysDetected",
+          "file": "\/home\/tony\/Projects\/gonhanh\/platforms\/linux\/tests\/KeycodeMapTest.cpp",
+          "line": 186
+        },
+        {
+          "name": "NonNumberKeysNotDetected",
+          "file": "\/home\/tony\/Projects\/gonhanh\/platforms\/linux\/tests\/KeycodeMapTest.cpp",
+          "line": 193
+        },
+        {
+          "name": "TelexToneKeys",
+          "file": "\/home\/tony\/Projects\/gonhanh\/platforms\/linux\/tests\/KeycodeMapTest.cpp",
+          "line": 203
+        },
+        {
+          "name": "TelexVowelKeys",
+          "file": "\/home\/tony\/Projects\/gonhanh\/platforms\/linux\/tests\/KeycodeMapTest.cpp",
+          "line": 212
+        },
+        {
+          "name": "VNIToneKeys",
+          "file": "\/home\/tony\/Projects\/gonhanh\/platforms\/linux\/tests\/KeycodeMapTest.cpp",
+          "line": 220
+        },
+        {
+          "name": "VNIVowelKeys",
+          "file": "\/home\/tony\/Projects\/gonhanh\/platforms\/linux\/tests\/KeycodeMapTest.cpp",
+          "line": 229
+        }
+      ]
+    }
+  ]
+}

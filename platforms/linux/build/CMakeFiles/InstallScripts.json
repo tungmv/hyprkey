@@ -1,0 +1,7 @@
+{
+	"InstallScripts" : 
+	[
+		"/home/tony/Projects/gonhanh/platforms/linux/build/cmake_install.cmake"
+	],
+	"Parallel" : false
+}
