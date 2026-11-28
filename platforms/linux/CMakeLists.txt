@@ -175,7 +175,7 @@ if(BUILD_HEADLESS_TESTS)
     add_test(NAME headless_engine
         COMMAND ${CMAKE_COMMAND} -E env
             "FCITX_ADDON_DIRS=$<TARGET_FILE_DIR:headless_engine_test>"
-            "FCITX_DATA_DIRS=$<TARGET_FILE_DIR:headless_engine_test>/data:/usr/share"
+            "XDG_DATA_DIRS=$<TARGET_FILE_DIR:headless_engine_test>/data:/usr/share"
             "LD_LIBRARY_PATH=$<TARGET_FILE_DIR:headless_engine_test>"
             "$<TARGET_FILE:headless_engine_test>" --disable=all --enable=hyprkey
     )

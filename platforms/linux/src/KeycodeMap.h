@@ -156,6 +156,16 @@ inline bool isBreakKey(uint32_t keysym) {
         case XKB_KEY_Right:
         case XKB_KEY_Up:
         case XKB_KEY_Down:
+        case XKB_KEY_exclam:
+        case XKB_KEY_at:
+        case XKB_KEY_numbersign:
+        case XKB_KEY_dollar:
+        case XKB_KEY_percent:
+        case XKB_KEY_asciicircum:
+        case XKB_KEY_ampersand:
+        case XKB_KEY_asterisk:
+        case XKB_KEY_parenleft:
+        case XKB_KEY_parenright:
         case XKB_KEY_comma: case XKB_KEY_less:
         case XKB_KEY_period: case XKB_KEY_greater:
         case XKB_KEY_slash: case XKB_KEY_question:
@@ -167,6 +177,40 @@ inline bool isBreakKey(uint32_t keysym) {
         case XKB_KEY_minus: case XKB_KEY_underscore:
         case XKB_KEY_equal: case XKB_KEY_plus:
         case XKB_KEY_grave: case XKB_KEY_asciitilde:
+            return true;
+        default:
+            return false;
+    }
+}
+
+// Check if the keysym is a shifted symbol (Shift+1 → !, Shift+, → <, …).
+// Fcitx does not always report the Shift state next to the keysym, but the
+// symbol itself is unambiguous, and the engine needs `shift` to tell break
+// characters apart from their unshifted keys (for shortcut prefixes and
+// backspace-after-break restore).
+inline bool isShiftedSymbol(uint32_t keysym) {
+    switch (keysym) {
+        case XKB_KEY_exclam:
+        case XKB_KEY_at:
+        case XKB_KEY_numbersign:
+        case XKB_KEY_dollar:
+        case XKB_KEY_percent:
+        case XKB_KEY_asciicircum:
+        case XKB_KEY_ampersand:
+        case XKB_KEY_asterisk:
+        case XKB_KEY_parenleft:
+        case XKB_KEY_parenright:
+        case XKB_KEY_underscore:
+        case XKB_KEY_plus:
+        case XKB_KEY_colon:
+        case XKB_KEY_quotedbl:
+        case XKB_KEY_less:
+        case XKB_KEY_greater:
+        case XKB_KEY_question:
+        case XKB_KEY_bar:
+        case XKB_KEY_braceleft:
+        case XKB_KEY_braceright:
+        case XKB_KEY_asciitilde:
             return true;
         default:
             return false;

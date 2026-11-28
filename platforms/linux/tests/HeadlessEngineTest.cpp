@@ -42,11 +42,15 @@ struct Step {
 /// Recording input context that keeps the text an application would show.
 class RecordingContext : public InputContext {
 public:
-    RecordingContext(InputContextManager& manager, bool supportsPreedit)
-        : InputContext(manager, "headless"), supportsPreedit_(supportsPreedit) {
+    RecordingContext(InputContextManager& manager, bool supportsPreedit,
+                     bool supportsSurrounding)
+        : InputContext(manager, "headless"), supportsPreedit_(supportsPreedit),
+          supportsSurrounding_(supportsSurrounding) {
         created();
-        CapabilityFlags flags{CapabilityFlag::FormattedPreedit,
-                              CapabilityFlag::SurroundingText};
+        CapabilityFlags flags{CapabilityFlag::FormattedPreedit};
+        if (supportsSurrounding_) {
+            flags |= CapabilityFlag::SurroundingText;
+        }
         if (supportsPreedit_) {
             flags |= CapabilityFlag::Preedit;
         }
@@ -83,6 +87,22 @@ public:
     /// Type a character the input method did not handle.
     void typeByClient(const std::string& text) { text_ += text; }
 
+    /// The client handles an unhandled BackSpace itself.
+    void clientBackspace() {
+        if (text_.empty()) {
+            return;
+        }
+        std::size_t end = text_.size();
+        while (end > 0 &&
+               (static_cast<unsigned char>(text_[end - 1]) & 0xC0) == 0x80) {
+            --end;
+        }
+        if (end > 0) {
+            --end;
+        }
+        text_.erase(end);
+    }
+
     /// What the user sees: committed text plus the preedit preview.
     std::string visible() const { return text_ + preedit_; }
     const std::string& committed() const { return text_; }
@@ -90,6 +110,7 @@ public:
 
 private:
     bool supportsPreedit_;
+    bool supportsSurrounding_;
     std::string text_;
     std::string preedit_;
 };
@@ -97,11 +118,13 @@ private:
 class Harness {
 public:
     Harness(Instance& instance, InputMethodEngine* engine,
-            InputMethodEntry& entry, bool supportsPreedit)
+            InputMethodEntry& entry, bool supportsPreedit,
+            bool supportsSurrounding)
         : instance_(instance),
           engine_(engine),
           entry_(entry),
-          supportsPreedit_(supportsPreedit) {
+          supportsPreedit_(supportsPreedit),
+          supportsSurrounding_(supportsSurrounding) {
         open();
     }
 
@@ -112,7 +135,11 @@ public:
         KeyEvent event(ic_.get(), key, false);
         engine_->keyEvent(entry_, event);
         if (!event.accepted()) {
-            ic_->typeByClient(typedFor(name));
+            if (name == "BackSpace") {
+                ic_->clientBackspace();
+            } else {
+                ic_->typeByClient(typedFor(name));
+            }
         }
     }
 
@@ -175,7 +202,8 @@ public:
 private:
     void open() {
         ic_ = std::make_unique<RecordingContext>(instance_.inputContextManager(),
-                                                supportsPreedit_);
+                                                supportsPreedit_,
+                                                supportsSurrounding_);
         ic_->focusIn();
         InputContextEvent event(ic_.get(), EventType::InputContextFocusIn);
         engine_->activate(entry_, event);
@@ -185,6 +213,7 @@ private:
     InputMethodEngine* engine_;
     InputMethodEntry& entry_;
     bool supportsPreedit_;
+    bool supportsSurrounding_;
     std::unique_ptr<RecordingContext> ic_;
 };
 
@@ -220,8 +249,9 @@ void runCases(Instance& instance, const std::string& client) {
     }
 
     InputMethodEntry entry("hyprkey", "hyprkey", "vi", "hyprkey");
-    Harness harness(instance, engine, entry, client == "preedit");
-    const bool withPreedit = harness.supportsPreedit();
+    const bool withPreedit = client.rfind("preedit", 0) == 0;
+    const bool withSurrounding = client.find("no-surround") == std::string::npos;
+    Harness harness(instance, engine, entry, withPreedit, withSurrounding);
 
     std::cout << "\n== " << client << " client ==\n";
 
@@ -270,6 +300,54 @@ void runCases(Instance& instance, const std::string& client) {
     harness.type("123 456");
     expect(client + " digits", harness.visible(), "123 456");
 
+    // Backspace right after a word must delete the separator the client typed,
+    // not be swallowed by the engine (regression: first BS was a no-op).
+    harness.reset();
+    harness.type("nam ");
+    harness.press("BackSpace");
+    expect(client + " 'nam ' + BS", harness.visible(), "nam");
+
+    harness.reset();
+    harness.type("nam ");
+    harness.press("BackSpace");
+    harness.press("BackSpace");
+    expect(client + " 'nam ' + BS BS", harness.visible(), "na");
+
+    harness.reset();
+    harness.type("vieejt ");
+    harness.press("BackSpace");
+    expect(client + " 'vieejt ' + BS", harness.visible(), "việt");
+
+    harness.reset();
+    harness.type("vieejt ");
+    harness.press("BackSpace");
+    harness.press("BackSpace");
+    expect(client + " 'vieejt ' + BS BS", harness.visible(), "việ");
+
+    // Same for punctuation, which is typed by the client as well.
+    harness.reset();
+    harness.type("vieejt,");
+    harness.press("BackSpace");
+    expect(client + " 'vieejt,' + BS", harness.visible(), "việt");
+
+    // Shifted punctuation is a break character, and backspace deletes it.
+    harness.reset();
+    harness.type("a?");
+    harness.press("BackSpace");
+    expect(client + " 'a?' + BS", harness.visible(), "a");
+
+    harness.reset();
+    harness.type("a!");
+    harness.press("BackSpace");
+    expect(client + " 'a!' + BS", harness.visible(), "a");
+
+    // Several backspaces inside one composed word stay in sync.
+    harness.reset();
+    harness.type("vieejt");
+    harness.press("BackSpace");
+    harness.press("BackSpace");
+    expect(client + " 'vieejt' + BS BS", harness.visible(), "vi");
+
     if (withPreedit) {
         // A preedit-capable client sees the word as a preview first.
         harness.reset();
@@ -291,6 +369,7 @@ int main(int argc, char** argv) {
         bool ran = false;
         dispatcher.schedule([&]() {
             runCases(instance, "preedit");
+            runCases(instance, "preedit-no-surround");
             runCases(instance, "plain");
             ran = true;
             instance.exit();

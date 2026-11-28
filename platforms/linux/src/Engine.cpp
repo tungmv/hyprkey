@@ -129,6 +129,37 @@ void HyprKeyEngine::finishText(fcitx::InputContext* ic, HyprKeyState* state,
     state->setCommittedText(std::string());
 }
 
+bool HyprKeyEngine::deleteClientText(fcitx::InputContext* ic,
+                                     HyprKeyState* state,
+                                     unsigned int backspace) {
+    const std::string buffer = RustBridge::buffer();
+
+    if (!ic->capabilityFlags().test(fcitx::CapabilityFlag::SurroundingText)) {
+        // The client deletes the character itself. Drop the word the engine
+        // just restored so it cannot rewrite text the screen no longer has.
+        RustBridge::clearAll();
+        state->clearPreedit();
+        state->setCommittedText(std::string());
+        return false;
+    }
+
+    // Delete the separator the client typed, then take the restored word back
+    // over so the following backspaces edit it instead of appending to it.
+    ic->deleteSurroundingText(-static_cast<int>(backspace), backspace);
+    if (state->useClientPreedit()) {
+        const int length = charCount(buffer);
+        if (length > 0) {
+            ic->deleteSurroundingText(-length, length);
+        }
+        state->setPreedit(buffer);
+        updatePreeditPanel(ic, buffer);
+    } else {
+        state->setPreedit(buffer);
+        state->setCommittedText(buffer);
+    }
+    return true;
+}
+
 void HyprKeyEngine::activate(const fcitx::InputMethodEntry&, fcitx::InputContextEvent& event) {
     auto* ic = event.inputContext();
     auto* state = ic ? getState(ic) : nullptr;
@@ -199,13 +230,12 @@ void HyprKeyEngine::keyEvent(const fcitx::InputMethodEntry&, fcitx::KeyEvent& ke
 
     const uint32_t keysym = key.sym();
 
-    // The keysym already reflects Shift and CapsLock (Shift+a arrives as 'A'),
-    // and Fcitx does not always report the Shift state next to it, so the case of
-    // the symbol is the reliable source of truth.
+    // The keysym already reflects Shift and CapsLock (Shift+a arrives as 'A'), so
+    // the case of the symbol is the reliable source of truth for caps. Shift is
+    // derived from the symbol too: a shifted punctuation key arrives as '!', '<',
+    // '?' … and the engine needs to know that to treat it as a break character.
     const bool caps = keysym >= XKB_KEY_A && keysym <= XKB_KEY_Z;
-    // Shift only matters to the engine for VNI's shifted digits; a shifted digit
-    // arrives as punctuation (@ # $ …) and is treated as a break key instead.
-    constexpr bool shift = false;
+    const bool shift = KeycodeMap::isShiftedSymbol(keysym);
 
     HYPRKEY_DEBUG() << "key sym=" << keysym << " caps=" << caps
                     << " shiftState=" << states.test(fcitx::KeyState::Shift);
@@ -240,14 +270,23 @@ void HyprKeyEngine::keyEvent(const fcitx::InputMethodEntry&, fcitx::KeyEvent& ke
             showText(ic, state, text);
         }
         finishText(ic, state, /*keepText=*/true);
-        if (keysym == XKB_KEY_BackSpace && (composing || result.send)) {
-            // The backspace was spent on the composition.
-            keyEvent.filterAndAccept();
-        }
         return; // the client types the boundary character itself
     }
 
     if (result.send || text != state->preedit()) {
+        if (keysym == XKB_KEY_BackSpace && !composing && result.send &&
+            result.backspace > 0) {
+            // Nothing is composed, so the backspace the engine asked for refers
+            // to a character the client typed itself (the space or punctuation
+            // that ended the previous word). The engine has already pulled the
+            // word back into its buffer, so the screen and the buffer must be
+            // brought back in sync — otherwise the next backspace rewrites the
+            // word instead of deleting from it ("nam " + BS BS → "namna").
+            if (deleteClientText(ic, state, result.backspace)) {
+                keyEvent.filterAndAccept();
+            }
+            return;
+        }
         showText(ic, state, text);
         keyEvent.filterAndAccept();
         return;
