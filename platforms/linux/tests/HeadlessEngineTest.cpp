@@ -330,6 +330,27 @@ void runCases(Instance& instance, const std::string& client) {
     harness.press("BackSpace");
     expect(client + " 'vieejt,' + BS", harness.visible(), "việt");
 
+    // A word with a tone mark, committed with Space: the first backspace must
+    // delete only the space, the next ones the word (regression: foot showed
+    // "bá bá" because the engine re-showed the restored word as a preedit).
+    harness.reset();
+    harness.type("bas ");
+    harness.press("BackSpace");
+    expect(client + " 'bas ' + BS", harness.visible(), "bá");
+
+    harness.reset();
+    harness.type("bas ");
+    harness.press("BackSpace");
+    harness.press("BackSpace");
+    expect(client + " 'bas ' + BS BS", harness.visible(), "b");
+
+    harness.reset();
+    harness.type("bas ");
+    harness.press("BackSpace");
+    harness.press("BackSpace");
+    harness.press("BackSpace");
+    expect(client + " 'bas ' + BS x3", harness.visible(), "");
+
     // Shifted punctuation is a break character, and backspace deletes it.
     harness.reset();
     harness.type("a?");

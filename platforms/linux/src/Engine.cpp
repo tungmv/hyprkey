@@ -129,35 +129,20 @@ void HyprKeyEngine::finishText(fcitx::InputContext* ic, HyprKeyState* state,
     state->setCommittedText(std::string());
 }
 
-bool HyprKeyEngine::deleteClientText(fcitx::InputContext* ic,
-                                     HyprKeyState* state,
-                                     unsigned int backspace) {
-    const std::string buffer = RustBridge::buffer();
-
-    if (!ic->capabilityFlags().test(fcitx::CapabilityFlag::SurroundingText)) {
-        // The client deletes the character itself. Drop the word the engine
-        // just restored so it cannot rewrite text the screen no longer has.
-        RustBridge::clearAll();
-        state->clearPreedit();
-        state->setCommittedText(std::string());
-        return false;
-    }
-
-    // Delete the separator the client typed, then take the restored word back
-    // over so the following backspaces edit it instead of appending to it.
-    ic->deleteSurroundingText(-static_cast<int>(backspace), backspace);
-    if (state->useClientPreedit()) {
-        const int length = charCount(buffer);
-        if (length > 0) {
-            ic->deleteSurroundingText(-length, length);
-        }
-        state->setPreedit(buffer);
-        updatePreeditPanel(ic, buffer);
-    } else {
-        state->setPreedit(buffer);
-        state->setCommittedText(buffer);
-    }
-    return true;
+void HyprKeyEngine::deleteClientText(HyprKeyState* state) {
+    // The character being deleted (the space or punctuation that ended the
+    // previous word) was typed by the client, not by the engine. Let the
+    // client delete it and drop the word the engine restored from history.
+    //
+    // Taking the word back over with deleteSurroundingText() looks cleaner on
+    // clients that implement it properly, but terminals such as foot advertise
+    // the capability and still fail to delete a multi-character word: the
+    // committed word stays on screen and the restored preedit is drawn next to
+    // it, so "bá " + Backspace shows "bá bá". Letting the client handle the
+    // key is the only behaviour that is correct everywhere.
+    RustBridge::clearAll();
+    state->clearPreedit();
+    state->setCommittedText(std::string());
 }
 
 void HyprKeyEngine::activate(const fcitx::InputMethodEntry&, fcitx::InputContextEvent& event) {
@@ -282,9 +267,7 @@ void HyprKeyEngine::keyEvent(const fcitx::InputMethodEntry&, fcitx::KeyEvent& ke
             // word back into its buffer, so the screen and the buffer must be
             // brought back in sync — otherwise the next backspace rewrites the
             // word instead of deleting from it ("nam " + BS BS → "namna").
-            if (deleteClientText(ic, state, result.backspace)) {
-                keyEvent.filterAndAccept();
-            }
+            deleteClientText(state);
             return;
         }
         showText(ic, state, text);

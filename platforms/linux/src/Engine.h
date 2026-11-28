@@ -114,11 +114,8 @@ private:
     void updatePreeditPanel(fcitx::InputContext* ic, const std::string& text);
     void showText(fcitx::InputContext* ic, HyprKeyState* state,
                   const std::string& text);
-    /// Delete a separator the client typed itself. Returns true when the engine
-    /// performed the deletion (the key must be swallowed), false when the
-    /// client has to handle the backspace.
-    bool deleteClientText(fcitx::InputContext* ic, HyprKeyState* state,
-                          unsigned int backspace);
+    /// Drop the restored word and let the client delete a separator it typed.
+    void deleteClientText(HyprKeyState* state);
     void finishText(fcitx::InputContext* ic, HyprKeyState* state, bool keepText);
 
     fcitx::Instance* instance_;
