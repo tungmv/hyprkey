@@ -321,6 +321,7 @@ make build          # Core + addon
 make clean          # Clean artifacts
 
 # Install
+make run            # Build + install + restart Fcitx5 + activate (live session)
 make install        # Build + install for current user
 make uninstall      # Remove user-local install
 make package        # Release tarball

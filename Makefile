@@ -34,6 +34,7 @@ help:
 	@echo "  clean        Clean artifacts"
 	@echo ""
 	@echo "\033[1;32mInstall:\033[0m"
+	@echo "  run          Build + install + activate HyprKey (live session)"
 	@echo "  install      Build + install for current user"
 	@echo "  uninstall    Remove the user-local install"
 	@echo "  package      Build release tarball (hyprkey-linux.tar.gz)"
@@ -81,7 +82,10 @@ clean: ## Clean build artifacts
 # Install
 # ============================================================================
 
-.PHONY: install uninstall package
+.PHONY: run install uninstall package
+run: install ## Build, install, restart Fcitx5 and activate HyprKey
+	@bin="$${HYPRKEY_PREFIX:-$$HOME/.local}/bin/hk"; "$$bin" on
+
 install: build ## Build + install for the current user
 	@$(LINUX)/scripts/install.sh
 
