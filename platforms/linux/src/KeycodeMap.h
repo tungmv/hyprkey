@@ -5,11 +5,11 @@
 #include <xkbcommon/xkbcommon-keysyms.h>
 
 // Map X11/Wayland keysym to the engine keycode space
-// Reference: core/src/data/keys.rs
+// Reference: core/src/keys.rs
 
 namespace KeycodeMap {
 
-// Engine keycodes (from core/src/data/keys.rs)
+// Engine keycodes (from core/src/keys.rs)
 namespace EngineKey {
     constexpr uint16_t A = 0;
     constexpr uint16_t S = 1;

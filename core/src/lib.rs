@@ -1,141 +1,296 @@
-//! HyprKey Vietnamese IME Core
+//! HyprKey core: the Funput engine behind the original `ime_*` FFI.
 //!
-//! Simple Vietnamese input method engine supporting Telex and VNI.
+//! The Vietnamese composition engine is now Funput's (`funput-core` +
+//! `funput-engine`, vendored under `vendor/`, MIT — see `vendor/LICENSE.funput`,
+//! upstream https://github.com/Funput/Funput at 1059a10). The previous
+//! hand-written HyprKey engine is gone.
 //!
-//! # FFI Usage
+//! What remains here is only the translation layer the Linux Fcitx5 shell
+//! already speaks: it hands over xkb-derived keycodes (`keys.rs`) plus
+//! caps/shift/ctrl flags, and expects the old `#[repr(C)] Result`
+//! (backspace count + UTF-32 chars + action). Funput's engine is
+//! char-based, so each keystroke is translated keycode → char and fed to
+//! `funput_engine::Engine::process_char`; its `ImeResult` is marshalled
+//! back into the FFI struct. The C++ bridge (`RustBridge`) is unchanged.
 //!
-//! ```c
-//! // Initialize once at app start
-//! ime_init();
-//! ime_method(0);  // 0=Telex, 1=VNI
+//! Option mapping (HyprKey config names → Funput `EngineConfig`):
+//! - method 0/1 → Telex/VNI; Telex + bracket shortcuts → TelexAdvanced
+//!   (Funput only composes `[`/`]` → ơ/ư there, which is what HyprKey's
+//!   bracket shortcut did in plain Telex). Skip-W selects plain Telex
+//!   (a lone `w` stays `w`, `ow`/`uw` still make ơ/ư) and wins over
+//!   brackets when both are on — Funput has no separate skip-W knob in
+//!   TelexAdvanced (its leading-`w` rule), and a bracket is punctuation
+//!   again in plain Telex.
+//! - english auto-restore → `smart_restore` (Funput also restores eagerly
+//!   mid-word by default, as upstream ships it)
+//! - free tone → `spell_check` inverted (Funput places a diacritic only
+//!   when the result can still become a valid syllable)
+//! - foreign consonants → `ExtraOnsets::ZFWJ` syllable rules
+//! - modern tone → `ToneStyle`, auto-capitalize → `auto_capitalize`
+//! - ESC restore → `Engine::flip_composing` (Vietnamese ⇄ raw keys),
+//!   guarded so ESC on an already-raw word is a no-op like before
 //!
-//! // Process each keystroke
-//! ImeResult* r = ime_key(keycode, is_shift, is_ctrl);
-//! if (r && r->action == 1) {
-//!     // Send r->backspace deletes, then r->chars
-//! }
-//! ime_free(r);
-//!
-//! // Clean up on word boundary
-//! ime_clear();
-//! ```
+//! Dropped with the old engine: immediate symbol shortcuts (`->` → `→`,
+//! `√√` → `✅` — Funput gõ tắt only expands at word boundaries), shortcuts
+//! firing on Enter, and backspace-after-space word-history restore
+//! (Funput re-opens words via `adopt`, which the C++ shell does not call;
+//! it cleared that state anyway).
 
-pub mod data;
-pub mod engine;
-pub mod input;
-pub mod updater;
-pub mod utils;
+pub mod keys;
 
-use engine::{Engine, Result};
 use std::sync::Mutex;
 
-// Global engine instance (thread-safe via Mutex)
-static ENGINE: Mutex<Option<Engine>> = Mutex::new(None);
+use funput_core::{ExtraOnsets, InputMethod, SyllableRules, ToneStyle};
+use funput_engine::{Action, Engine as FunputEngine, EngineConfig, ImeResult};
 
-/// Lock the engine mutex, recovering from poisoned state if needed (for tests)
-fn lock_engine() -> std::sync::MutexGuard<'static, Option<Engine>> {
-    ENGINE.lock().unwrap_or_else(|e| e.into_inner())
+/// Capacity of `Result.chars`. Must match `kImeResultCapacity` in
+/// `platforms/linux/src/RustBridge.h` (static-asserted there).
+pub const MAX: usize = 256;
+
+/// Engine action result. Layout is the FFI contract with RustBridge.h.
+#[repr(C)]
+pub struct Result {
+    pub chars: [u32; MAX],
+    pub action: u8,
+    pub backspace: u8,
+    pub count: u8,
+    /// Bit 0: the boundary key already produced its character (it is the
+    /// last char of `chars`), so the shell must not type it again.
+    pub flags: u8,
+}
+
+#[repr(u8)]
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum ImeAction {
+    None = 0,
+    Send = 1,
+    Restore = 2,
+}
+
+/// Flag: key was consumed — its character is already in `chars`.
+pub const FLAG_KEY_CONSUMED: u8 = 0x01;
+
+impl Result {
+    fn none() -> Self {
+        Self {
+            chars: [0; MAX],
+            action: ImeAction::None as u8,
+            backspace: 0,
+            count: 0,
+            flags: 0,
+        }
+    }
+
+    fn from_funput(r: &ImeResult, consumed_key: bool) -> Self {
+        let action = match r.action {
+            Action::None => ImeAction::None,
+            Action::Send => ImeAction::Send,
+            Action::Restore => ImeAction::Restore,
+        };
+        if action == ImeAction::None {
+            return Self::none();
+        }
+        let mut out = Self {
+            chars: [0; MAX],
+            action: action as u8,
+            backspace: r.backspace.min(u8::MAX as usize) as u8,
+            count: 0,
+            flags: if consumed_key { FLAG_KEY_CONSUMED } else { 0 },
+        };
+        // count is u8: cap at 255 like the old engine did.
+        let n = r.output.chars().count().min(u8::MAX as usize);
+        for (i, c) in r.output.chars().take(n).enumerate() {
+            out.chars[i] = c as u32;
+        }
+        out.count = n as u8;
+        out
+    }
+}
+
+/// Mirror of the HyprKey-facing toggles; rebuilt into an `EngineConfig`
+/// on every setter. Defaults match the old engine's `Engine::new()`
+/// (the C++ shell pushes its config on activation anyway).
+#[derive(Clone)]
+struct Opts {
+    method: u8, // 0 = Telex, 1 = VNI
+    enabled: bool,
+    skip_w_shortcut: bool,
+    bracket_shortcut: bool,
+    esc_restore: bool,
+    free_tone: bool,
+    modern: bool,
+    english_auto_restore: bool,
+    auto_capitalize: bool,
+    allow_foreign_consonants: bool,
+}
+
+impl Default for Opts {
+    fn default() -> Self {
+        Self {
+            method: 0,
+            enabled: true,
+            skip_w_shortcut: false,
+            bracket_shortcut: false,
+            esc_restore: false,
+            free_tone: false,
+            modern: true,
+            english_auto_restore: false,
+            auto_capitalize: false,
+            allow_foreign_consonants: false,
+        }
+    }
+}
+
+struct State {
+    engine: FunputEngine,
+    opts: Opts,
+}
+
+impl State {
+    fn new() -> Self {
+        let opts = Opts::default();
+        let mut engine = FunputEngine::new();
+        apply(&mut engine, &opts);
+        Self { engine, opts }
+    }
+
+    fn configure(&mut self) {
+        apply(&mut self.engine, &self.opts);
+    }
+}
+
+fn apply(engine: &mut FunputEngine, o: &Opts) {
+    let method = if o.method == 1 {
+        InputMethod::Vni
+    } else if o.bracket_shortcut && !o.skip_w_shortcut {
+        InputMethod::TelexAdvanced
+    } else {
+        InputMethod::Telex
+    };
+    engine.configure(EngineConfig {
+        method,
+        tone_style: if o.modern {
+            ToneStyle::Modern
+        } else {
+            ToneStyle::Traditional
+        },
+        smart_restore: o.english_auto_restore,
+        spell_check: !o.free_tone,
+        syllable_rules: if o.allow_foreign_consonants {
+            SyllableRules::STANDARD.with_extra_onsets(ExtraOnsets::ZFWJ)
+        } else {
+            SyllableRules::STANDARD
+        },
+        auto_capitalize: o.auto_capitalize,
+        ..EngineConfig::default()
+    });
+    engine.set_enabled(o.enabled);
+}
+
+static ENGINE: Mutex<Option<State>> = Mutex::new(None);
+
+/// Run `f` against the state if initialized, else return `default`.
+fn with_state_or<R>(default: R, f: impl FnOnce(&mut State) -> R) -> R {
+    let mut guard = ENGINE.lock().unwrap_or_else(|e| e.into_inner());
+    match guard.as_mut() {
+        Some(s) => f(s),
+        None => default,
+    }
+}
+
+fn process(
+    s: &mut State,
+    key: u16,
+    caps: bool,
+    ctrl: bool,
+    shift: bool,
+    ch_override: Option<char>,
+) -> Result {
+    if ctrl && ch_override.is_none() {
+        s.engine.clear();
+        return Result::none();
+    }
+
+    match key {
+        keys::DELETE => {
+            let r = s.engine.on_backspace();
+            return Result::from_funput(&r, false);
+        }
+        keys::ESC => {
+            // Only flip when the shown word differs from the raw keys,
+            // mirroring the old restore-to-raw (a second ESC did nothing).
+            if s.opts.esc_restore
+                && !s.engine.buffer().is_empty()
+                && s.engine.buffer() != s.engine.keys()
+            {
+                let r = s.engine.flip_composing();
+                s.engine.clear();
+                return Result::from_funput(&r, false);
+            }
+            s.engine.clear();
+            return Result::none();
+        }
+        // Keys with no character: finish the word and pass through.
+        // The shell commits its preedit, then lets the client have the key.
+        keys::TAB
+        | keys::RETURN
+        | keys::ENTER
+        | keys::LEFT
+        | keys::RIGHT
+        | keys::UP
+        | keys::DOWN => {
+            s.engine.clear();
+            return Result::none();
+        }
+        _ => {}
+    }
+
+    let Some(c) = ch_override.or_else(|| keys::key_to_char(key, caps, shift)) else {
+        return Result::none();
+    };
+    let r = s.engine.process_char(c);
+    // Funput's boundary results already append the boundary key
+    // (restore/shortcut output ends with it); tell the shell so it does
+    // not type the space/punctuation a second time. Composition results
+    // (e.g. `]` → ư) never end with the key the user pressed as a
+    // boundary — process_char only appends it on the boundary path.
+    let is_boundary = c.is_whitespace() || c.is_ascii_punctuation();
+    let consumed = is_boundary && r.action == Action::Send && r.output.ends_with(c);
+    Result::from_funput(&r, consumed)
+}
+
+fn boxed(r: Result) -> *mut Result {
+    Box::into_raw(Box::new(r))
 }
 
 // ============================================================
-// FFI Interface
+// FFI interface (unchanged surface — see RustBridge.h)
 // ============================================================
 
-/// Initialize the IME engine.
-///
-/// Must be called exactly once before any other `ime_*` functions.
-/// Thread-safe: uses internal mutex.
-///
-/// # Panics
-/// Panics if mutex is poisoned (only if previous call panicked).
+/// Initialize the engine. Must be called once before other `ime_*` calls.
 #[no_mangle]
 pub extern "C" fn ime_init() {
-    let mut guard = lock_engine();
-    *guard = Some(Engine::new());
+    let mut guard = ENGINE.lock().unwrap_or_else(|e| e.into_inner());
+    *guard = Some(State::new());
 }
 
-/// Process a key event and return the result.
-///
-/// # Arguments
-/// * `key` - engine keycode (see `data/keys.rs`)
-/// * `caps` - true if CapsLock is pressed (for uppercase letters)
-/// * `ctrl` - true if Cmd/Ctrl/Alt is pressed (bypasses IME)
-///
-/// # Returns
-/// * Pointer to `Result` struct (caller must free with `ime_free`)
-/// * `null` if engine not initialized
-///
-/// # Result struct
-/// * `action`: 0=None (pass through), 1=Send (replace text), 2=Restore
-/// * `backspace`: number of characters to delete
-/// * `chars`: UTF-32 codepoints to insert
-/// * `count`: number of valid chars
-///
-/// # Note
-/// For VNI mode with Shift+number keys (to type @, #, $ etc.),
-/// use `ime_key_ext` with the shift parameter.
+/// Process a key event (no shift). Returns a result to free with `ime_free`,
+/// or null if the engine is not initialized.
 #[no_mangle]
 pub extern "C" fn ime_key(key: u16, caps: bool, ctrl: bool) -> *mut Result {
-    let mut guard = lock_engine();
-    if let Some(ref mut e) = *guard {
-        let r = e.on_key(key, caps, ctrl);
-        Box::into_raw(Box::new(r))
-    } else {
-        std::ptr::null_mut()
-    }
+    ime_key_ext(key, caps, ctrl, false)
 }
 
-/// Process a key event with extended parameters.
-///
-/// # Arguments
-/// * `key` - engine keycode (see `data/keys.rs`)
-/// * `caps` - true if CapsLock is pressed (for uppercase letters)
-/// * `ctrl` - true if Cmd/Ctrl/Alt is pressed (bypasses IME)
-/// * `shift` - true if Shift key is pressed (for symbols like @, #, $)
-///
-/// # Returns
-/// * Pointer to `Result` struct (caller must free with `ime_free`)
-/// * `null` if engine not initialized
-///
-/// # VNI Shift+number behavior
-/// In VNI mode, when `shift=true` and key is a number (0-9), the engine
-/// will NOT apply VNI marks/tones. This allows typing symbols:
-/// - Shift+2 → @ (not huyền mark)
-/// - Shift+3 → # (not hỏi mark)
-/// - etc.
+/// Process a key event with shift state (shifted symbols, VNI digits).
 #[no_mangle]
 pub extern "C" fn ime_key_ext(key: u16, caps: bool, ctrl: bool, shift: bool) -> *mut Result {
-    let mut guard = lock_engine();
-    if let Some(ref mut e) = *guard {
-        let r = e.on_key_ext(key, caps, ctrl, shift);
-        Box::into_raw(Box::new(r))
-    } else {
-        std::ptr::null_mut()
-    }
+    with_state_or(std::ptr::null_mut(), |s| {
+        boxed(process(s, key, caps, ctrl, shift, None))
+    })
 }
 
-/// Process a key event with the actual Unicode character.
-///
-/// Used by frontends where the keycode doesn't change but the produced
-/// character does (e.g. a composed/symbol key).
-///
-/// # Arguments
-/// * `key` - engine keycode (see `data/keys.rs`)
-/// * `caps` - true if CapsLock is pressed (for uppercase letters)
-/// * `ctrl` - true if Cmd/Ctrl is pressed (bypasses IME)
-/// * `shift` - true if Shift key is pressed
-/// * `char_code` - The actual Unicode character code (UTF-32). If > 0, uses this
-///   for shortcut matching instead of deriving from keycode.
-///
-/// # Returns
-/// * Pointer to `Result` struct (caller must free with `ime_free`)
-/// * `null` if engine not initialized
-///
-/// # Example
-/// A symbol key that reports keycode V but produces √:
-/// - keycode is still V
-/// - char_code is √ (0x221A)
-/// - the engine uses √ for shortcut matching, allowing shortcuts like √√ → ✅
+/// Process a key event carrying its actual Unicode character (used instead
+/// of the keycode-derived char for shortcut matching).
 #[no_mangle]
 pub extern "C" fn ime_key_with_char(
     key: u16,
@@ -144,217 +299,140 @@ pub extern "C" fn ime_key_with_char(
     shift: bool,
     char_code: u32,
 ) -> *mut Result {
-    let mut guard = lock_engine();
-    if let Some(ref mut e) = *guard {
-        let ch = if char_code > 0 {
-            char::from_u32(char_code)
-        } else {
-            None
-        };
-        let r = e.on_key_with_char(key, caps, ctrl, shift, ch);
-        Box::into_raw(Box::new(r))
+    let ch = if char_code > 0 {
+        char::from_u32(char_code)
     } else {
-        std::ptr::null_mut()
-    }
+        None
+    };
+    with_state_or(std::ptr::null_mut(), |s| {
+        boxed(process(s, key, caps, ctrl, shift, ch))
+    })
 }
 
-/// Set the input method.
-///
-/// # Arguments
-/// * `method` - 0 for Telex, 1 for VNI
-///
-/// No-op if engine not initialized.
+/// Set input method: 0 = Telex, 1 = VNI.
 #[no_mangle]
 pub extern "C" fn ime_method(method: u8) {
-    let mut guard = lock_engine();
-    if let Some(ref mut e) = *guard {
-        e.set_method(method);
-    }
+    with_state_or((), |s| {
+        s.opts.method = method;
+        s.configure();
+    });
 }
 
-/// Enable or disable the engine.
-///
-/// When disabled, `ime_key` returns action=0 (pass through).
-/// No-op if engine not initialized.
+/// Enable/disable Vietnamese composition (gõ tắt may still expand when
+/// disabled, as before — Funput tracks raw keys for that).
 #[no_mangle]
 pub extern "C" fn ime_enabled(enabled: bool) {
-    let mut guard = lock_engine();
-    if let Some(ref mut e) = *guard {
-        e.set_enabled(enabled);
-    }
+    with_state_or((), |s| {
+        s.opts.enabled = enabled;
+        s.engine.set_enabled(enabled);
+    });
 }
 
-/// Set whether to skip w→ư shortcut in Telex mode.
-///
-/// When `skip` is true, typing 'w' stays as 'w' instead of
-/// converting to 'ư'. Horn modifier still works: "ow" → "ơ", "uw" → "ư".
-/// No-op if engine not initialized.
+/// Skip the lone-`w` → ư shortcut (selects plain Telex; see module docs).
 #[no_mangle]
 pub extern "C" fn ime_skip_w_shortcut(skip: bool) {
-    let mut guard = lock_engine();
-    if let Some(ref mut e) = *guard {
-        e.set_skip_w_shortcut(skip);
-    }
+    with_state_or((), |s| {
+        s.opts.skip_w_shortcut = skip;
+        s.configure();
+    });
 }
 
-/// Set whether bracket shortcuts are enabled: ] → ư, [ → ơ (Issue #159)
-///
-/// When `enabled` is true (default), ] types ư and [ types ơ in Telex mode.
-/// No-op if engine not initialized.
+/// `]` types ư and `[` types ơ (Funput TelexAdvanced).
 #[no_mangle]
 pub extern "C" fn ime_bracket_shortcut(enabled: bool) {
-    let mut guard = lock_engine();
-    if let Some(ref mut e) = *guard {
-        e.set_bracket_shortcut(enabled);
-    }
+    with_state_or((), |s| {
+        s.opts.bracket_shortcut = enabled;
+        s.configure();
+    });
 }
 
-/// Set whether ESC key restores raw ASCII input.
-///
-/// When `enabled` is true (default), pressing ESC restores original keystrokes.
-/// When `enabled` is false, ESC key is passed through without restoration.
-/// No-op if engine not initialized.
+/// ESC restores the raw keystrokes (Funput flip).
 #[no_mangle]
 pub extern "C" fn ime_esc_restore(enabled: bool) {
-    let mut guard = lock_engine();
-    if let Some(ref mut e) = *guard {
-        e.set_esc_restore(enabled);
-    }
+    with_state_or((), |s| {
+        s.opts.esc_restore = enabled;
+    });
 }
 
-/// Set whether to enable free tone placement (skip validation).
-///
-/// When `enabled` is true, allows placing diacritics anywhere without
-/// spelling validation (e.g., "Zìa" is allowed).
-/// When `enabled` is false (default), validates Vietnamese spelling rules.
-/// No-op if engine not initialized.
+/// Place diacritics without validity checks (inverted Funput spell-check).
 #[no_mangle]
 pub extern "C" fn ime_free_tone(enabled: bool) {
-    let mut guard = lock_engine();
-    if let Some(ref mut e) = *guard {
-        e.set_free_tone(enabled);
-    }
+    with_state_or((), |s| {
+        s.opts.free_tone = enabled;
+        s.configure();
+    });
 }
 
-/// Set whether to use modern orthography for tone placement.
-///
-/// When `modern` is true: hoà, thuý (tone on second vowel - new style)
-/// When `modern` is false (default): hòa, thúy (tone on first vowel - traditional)
-/// No-op if engine not initialized.
+/// Modern (`hoà`) vs traditional (`hòa`) tone placement.
 #[no_mangle]
 pub extern "C" fn ime_modern(modern: bool) {
-    let mut guard = lock_engine();
-    if let Some(ref mut e) = *guard {
-        e.set_modern_tone(modern);
-    }
+    with_state_or((), |s| {
+        s.opts.modern = modern;
+        s.configure();
+    });
 }
 
-/// Enable/disable English auto-restore (experimental feature).
-///
-/// When `enabled` is true, automatically restores English words that were
-/// accidentally transformed (e.g., "tẽt" → "text", "ễpct" → "expect").
-/// When `enabled` is false (default), no auto-restore happens.
-/// No-op if engine not initialized.
+/// Restore mis-rendered English words at a word boundary (and eagerly).
 #[no_mangle]
 pub extern "C" fn ime_english_auto_restore(enabled: bool) {
-    let mut guard = lock_engine();
-    if let Some(ref mut e) = *guard {
-        e.set_english_auto_restore(enabled);
-    }
+    with_state_or((), |s| {
+        s.opts.english_auto_restore = enabled;
+        s.configure();
+    });
 }
 
-/// Enable/disable auto-capitalize after sentence-ending punctuation.
-///
-/// When `enabled` is true, automatically capitalizes the first letter
-/// after sentence-ending punctuation (. ! ? Enter).
-/// When `enabled` is false (default), no auto-capitalize happens.
-/// No-op if engine not initialized.
+/// Capitalize the first letter after sentence-ending punctuation.
 #[no_mangle]
 pub extern "C" fn ime_auto_capitalize(enabled: bool) {
-    let mut guard = lock_engine();
-    if let Some(ref mut e) = *guard {
-        e.set_auto_capitalize(enabled);
-    }
+    with_state_or((), |s| {
+        s.opts.auto_capitalize = enabled;
+        s.configure();
+    });
 }
 
-/// Enable/disable foreign consonants (z, w, j, f) as valid initial consonants.
-///
-/// When `enabled` is true, allows z, w, j, f as valid Vietnamese consonants
-/// for typing loanwords while still getting Vietnamese diacritics.
-/// When `enabled` is false (default), these letters are treated as invalid initials.
-/// No-op if engine not initialized.
+/// Accept z/w/j/f as Vietnamese initial consonants.
 #[no_mangle]
 pub extern "C" fn ime_allow_foreign_consonants(enabled: bool) {
-    let mut guard = lock_engine();
-    if let Some(ref mut e) = *guard {
-        e.set_allow_foreign_consonants(enabled);
-    }
+    with_state_or((), |s| {
+        s.opts.allow_foreign_consonants = enabled;
+        s.configure();
+    });
 }
 
-/// Clear the input buffer.
-///
-/// Call on word boundaries (space, punctuation).
-/// Preserves word history for backspace-after-space feature.
-/// No-op if engine not initialized.
+/// Clear the composing word (punctuation/word boundaries already do this
+/// inside the engine; the shell calls it on focus/caret changes).
 #[no_mangle]
 pub extern "C" fn ime_clear() {
-    let mut guard = lock_engine();
-    if let Some(ref mut e) = *guard {
-        e.clear();
-    }
+    with_state_or((), |s| s.engine.clear());
 }
 
-/// Clear everything including word history.
-///
-/// Call when cursor position changes (mouse click, arrow keys, focus change).
-/// This prevents accidental restore from stale history.
-/// No-op if engine not initialized.
+/// Clear everything, including correction/shortcut-undo state.
 #[no_mangle]
 pub extern "C" fn ime_clear_all() {
-    let mut guard = lock_engine();
-    if let Some(ref mut e) = *guard {
-        e.clear_all();
-    }
+    with_state_or((), |s| s.engine.clear());
 }
 
-/// Get the full composed buffer as UTF-32 codepoints.
-///
-/// Used for "Select All + Replace" injection method where the entire
-/// buffer content is needed instead of incremental backspace + chars.
-///
-/// # Arguments
-/// * `out` - Pointer to output buffer for UTF-32 codepoints
-/// * `max_len` - Maximum number of codepoints to write
-///
-/// # Returns
-/// Number of codepoints written to `out`.
+/// Copy the composed buffer as UTF-32 codepoints; returns chars written.
 ///
 /// # Safety
-/// `out` must point to valid memory of at least `max_len * sizeof(u32)` bytes.
+/// `out` must point to at least `max_len * sizeof(u32)` valid bytes.
 #[no_mangle]
 pub unsafe extern "C" fn ime_get_buffer(out: *mut u32, max_len: i64) -> i64 {
     if out.is_null() || max_len <= 0 {
         return 0;
     }
-
-    let guard = lock_engine();
-    if let Some(ref e) = *guard {
-        let full = e.get_buffer_string();
-        let utf32: Vec<u32> = full.chars().map(|c| c as u32).collect();
-        let len = utf32.len().min(max_len as usize);
-        std::ptr::copy_nonoverlapping(utf32.as_ptr(), out, len);
+    with_state_or(0, |s| {
+        let buf: Vec<u32> = s.engine.buffer().chars().map(|c| c as u32).collect();
+        let len = buf.len().min(max_len as usize);
+        std::ptr::copy_nonoverlapping(buf.as_ptr(), out, len);
         len as i64
-    } else {
-        0
-    }
+    })
 }
 
-/// Free a result pointer returned by `ime_key`.
+/// Free a result from `ime_key*`.
 ///
 /// # Safety
-/// * `r` must be a pointer returned by `ime_key`, or null
-/// * Must be called exactly once per non-null `ime_key` return
-/// * Do not use `r` after calling this function
+/// `r` must come from `ime_key*` (or be null) and be freed exactly once.
 #[no_mangle]
 pub unsafe extern "C" fn ime_free(r: *mut Result) {
     if !r.is_null() {
@@ -362,15 +440,7 @@ pub unsafe extern "C" fn ime_free(r: *mut Result) {
     }
 }
 
-// ============================================================
-// Shortcut FFI
-// ============================================================
-
-/// Add a shortcut to the engine.
-///
-/// # Arguments
-/// * `trigger` - C string for trigger (e.g., "vn")
-/// * `replacement` - C string for replacement (e.g., "Việt Nam")
+/// Add a gõ tắt shortcut (word-boundary expansion, smart-case like before).
 ///
 /// # Safety
 /// Both pointers must be valid null-terminated UTF-8 strings.
@@ -382,535 +452,52 @@ pub unsafe extern "C" fn ime_add_shortcut(
     if trigger.is_null() || replacement.is_null() {
         return;
     }
-
-    let trigger_str = match std::ffi::CStr::from_ptr(trigger).to_str() {
-        Ok(s) => s,
-        Err(_) => return,
+    let (Ok(trigger), Ok(replacement)) = (
+        std::ffi::CStr::from_ptr(trigger).to_str(),
+        std::ffi::CStr::from_ptr(replacement).to_str(),
+    ) else {
+        return;
     };
-    let replacement_str = match std::ffi::CStr::from_ptr(replacement).to_str() {
-        Ok(s) => s,
-        Err(_) => return,
-    };
-
-    let mut guard = lock_engine();
-    if let Some(ref mut e) = *guard {
-        // Auto-detect shortcut type:
-        // - If trigger contains only non-letter chars (like "->", "=>"), use immediate trigger
-        // - Otherwise use word boundary trigger (traditional abbreviations like "vn" → "Việt Nam")
-        let is_symbol_trigger = trigger_str.chars().all(|c| !c.is_alphabetic());
-        let shortcut = if is_symbol_trigger {
-            engine::shortcut::Shortcut::immediate(trigger_str, replacement_str)
-        } else {
-            engine::shortcut::Shortcut::new(trigger_str, replacement_str)
-        };
-        e.shortcuts_mut().add(shortcut);
-    }
+    with_state_or((), |s| {
+        s.engine
+            .add_shortcut(trigger.to_string(), replacement.to_string());
+    });
 }
 
-/// Remove a shortcut from the engine.
-///
-/// # Arguments
-/// * `trigger` - C string for trigger to remove
+/// Remove a shortcut.
 ///
 /// # Safety
-/// Pointer must be a valid null-terminated UTF-8 string.
+/// `trigger` must be a valid null-terminated UTF-8 string.
 #[no_mangle]
 pub unsafe extern "C" fn ime_remove_shortcut(trigger: *const std::os::raw::c_char) {
     if trigger.is_null() {
         return;
     }
-
-    let trigger_str = match std::ffi::CStr::from_ptr(trigger).to_str() {
-        Ok(s) => s,
-        Err(_) => return,
+    let Ok(trigger) = std::ffi::CStr::from_ptr(trigger).to_str() else {
+        return;
     };
-
-    let mut guard = lock_engine();
-    if let Some(ref mut e) = *guard {
-        e.shortcuts_mut().remove(trigger_str);
-    }
+    with_state_or((), |s| s.engine.remove_shortcut(trigger));
 }
 
-/// Clear all shortcuts from the engine.
+/// Clear all shortcuts.
 #[no_mangle]
 pub extern "C" fn ime_clear_shortcuts() {
-    let mut guard = lock_engine();
-    if let Some(ref mut e) = *guard {
-        e.shortcuts_mut().clear();
-    }
+    with_state_or((), |s| s.engine.clear_shortcuts());
 }
 
-// ============================================================
-// Word Restore FFI
-// ============================================================
-
-/// Restore buffer from a Vietnamese word string.
-///
-/// Used when native app detects cursor at word boundary and user
-/// wants to continue editing (e.g., backspace into previous word).
-/// Parses Vietnamese characters back to buffer components.
-///
-/// # Arguments
-/// * `word` - C string containing the Vietnamese word to restore
+/// Re-open an already-committed word as the live composition (Funput adopt).
 ///
 /// # Safety
-/// Pointer must be a valid null-terminated UTF-8 string.
+/// `word` must be a valid null-terminated UTF-8 string.
 #[no_mangle]
 pub unsafe extern "C" fn ime_restore_word(word: *const std::os::raw::c_char) {
     if word.is_null() {
         return;
     }
-    let word_str = match std::ffi::CStr::from_ptr(word).to_str() {
-        Ok(s) => s,
-        Err(_) => return,
+    let Ok(word) = std::ffi::CStr::from_ptr(word).to_str() else {
+        return;
     };
-    let mut guard = lock_engine();
-    if let Some(ref mut e) = *guard {
-        e.restore_word(word_str);
-    }
-}
-
-// ============================================================
-// Tests
-// ============================================================
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-    use crate::data::keys;
-    use serial_test::serial;
-    use std::ffi::CString;
-
-    #[test]
-    #[serial]
-    fn test_ffi_flow() {
-        ime_init();
-        ime_method(0); // Telex
-
-        // Type 'a' + 's' -> á
-        let r1 = ime_key(keys::A, false, false);
-        assert!(!r1.is_null());
-        unsafe { ime_free(r1) };
-
-        let r2 = ime_key(keys::S, false, false);
-        assert!(!r2.is_null());
-        unsafe {
-            assert_eq!((*r2).chars[0], 'á' as u32);
-            ime_free(r2);
-        }
-
-        ime_clear();
-    }
-
-    #[test]
-    #[serial]
-    fn test_shortcut_ffi_add_and_clear() {
-        ime_init();
-        ime_clear_shortcuts(); // Clear any existing shortcuts
-        ime_method(0); // Telex
-
-        // Add a shortcut via FFI
-        let trigger = CString::new("vn").unwrap();
-        let replacement = CString::new("Việt Nam").unwrap();
-
-        unsafe {
-            ime_add_shortcut(trigger.as_ptr(), replacement.as_ptr());
-        }
-
-        // Verify shortcut was added by checking engine state
-        let guard = lock_engine();
-        if let Some(ref e) = *guard {
-            assert_eq!(e.shortcuts().len(), 1);
-        }
-        drop(guard);
-
-        // Clear all shortcuts
-        ime_clear_shortcuts();
-
-        // Verify shortcuts cleared
-        let guard = lock_engine();
-        if let Some(ref e) = *guard {
-            assert_eq!(e.shortcuts().len(), 0);
-        }
-        drop(guard);
-
-        ime_clear();
-    }
-
-    #[test]
-    #[serial]
-    fn test_shortcut_ffi_remove() {
-        ime_init();
-        ime_clear_shortcuts(); // Clear any existing shortcuts
-        ime_method(0); // Telex
-
-        // Add two shortcuts
-        let trigger1 = CString::new("hn").unwrap();
-        let replacement1 = CString::new("Hà Nội").unwrap();
-        let trigger2 = CString::new("hcm").unwrap();
-        let replacement2 = CString::new("Hồ Chí Minh").unwrap();
-
-        unsafe {
-            ime_add_shortcut(trigger1.as_ptr(), replacement1.as_ptr());
-            ime_add_shortcut(trigger2.as_ptr(), replacement2.as_ptr());
-        }
-
-        // Verify both added
-        let guard = lock_engine();
-        if let Some(ref e) = *guard {
-            assert_eq!(e.shortcuts().len(), 2);
-        }
-        drop(guard);
-
-        // Remove one shortcut
-        unsafe {
-            ime_remove_shortcut(trigger1.as_ptr());
-        }
-
-        // Verify only one remains
-        let guard = lock_engine();
-        if let Some(ref e) = *guard {
-            assert_eq!(e.shortcuts().len(), 1);
-        }
-        drop(guard);
-
-        // Clean up
-        ime_clear_shortcuts();
-        ime_clear();
-    }
-
-    #[test]
-    #[serial]
-    fn test_shortcut_ffi_null_safety() {
-        ime_init();
-
-        // Should not crash with null pointers
-        unsafe {
-            ime_add_shortcut(std::ptr::null(), std::ptr::null());
-            ime_remove_shortcut(std::ptr::null());
-        }
-
-        // Engine should still work
-        let r = ime_key(keys::A, false, false);
-        assert!(!r.is_null());
-        unsafe { ime_free(r) };
-
-        ime_clear();
-    }
-
-    #[test]
-    #[serial]
-    fn test_shortcut_ffi_unicode() {
-        ime_init();
-        ime_clear_shortcuts(); // Clear any existing shortcuts
-        ime_method(0);
-
-        // Test with Unicode in both trigger and replacement
-        let trigger = CString::new("tphcm").unwrap();
-        let replacement = CString::new("Thành phố Hồ Chí Minh").unwrap();
-
-        unsafe {
-            ime_add_shortcut(trigger.as_ptr(), replacement.as_ptr());
-        }
-
-        // Verify shortcut added with proper UTF-8 handling
-        let guard = lock_engine();
-        if let Some(ref e) = *guard {
-            assert_eq!(e.shortcuts().len(), 1);
-        }
-        drop(guard);
-
-        ime_clear_shortcuts();
-        ime_clear();
-    }
-
-    #[test]
-    #[serial]
-    fn test_shortcut_ffi_symbol_trigger_immediate() {
-        // Test that symbol-only triggers (like "->") are created as immediate shortcuts
-        ime_init();
-        ime_clear_shortcuts();
-        ime_method(0); // Telex
-
-        // Add arrow shortcut via FFI - should auto-detect as immediate
-        let trigger = CString::new("->").unwrap();
-        let replacement = CString::new("→").unwrap();
-
-        unsafe {
-            ime_add_shortcut(trigger.as_ptr(), replacement.as_ptr());
-        }
-
-        // Verify shortcut was added with immediate trigger
-        let guard = lock_engine();
-        if let Some(ref e) = *guard {
-            assert_eq!(e.shortcuts().len(), 1);
-            let shortcut = e.shortcuts().lookup("->").unwrap().1;
-            assert_eq!(
-                shortcut.condition,
-                engine::shortcut::TriggerCondition::Immediate,
-                "Symbol-only trigger should be immediate"
-            );
-        }
-        drop(guard);
-
-        ime_clear_shortcuts();
-        ime_clear();
-    }
-
-    #[test]
-    #[serial]
-    fn test_shortcut_ffi_letter_trigger_word_boundary() {
-        // Test that letter triggers (like "vn") are created as word boundary shortcuts
-        ime_init();
-        ime_clear_shortcuts();
-        ime_method(0); // Telex
-
-        // Add abbreviation shortcut via FFI - should be word boundary
-        let trigger = CString::new("vn").unwrap();
-        let replacement = CString::new("Việt Nam").unwrap();
-
-        unsafe {
-            ime_add_shortcut(trigger.as_ptr(), replacement.as_ptr());
-        }
-
-        // Verify shortcut was added with word boundary trigger
-        let guard = lock_engine();
-        if let Some(ref e) = *guard {
-            assert_eq!(e.shortcuts().len(), 1);
-            let shortcut = e.shortcuts().lookup("vn").unwrap().1;
-            assert_eq!(
-                shortcut.condition,
-                engine::shortcut::TriggerCondition::OnWordBoundary,
-                "Letter trigger should be word boundary"
-            );
-        }
-        drop(guard);
-
-        ime_clear_shortcuts();
-        ime_clear();
-    }
-
-    /// Issue #161: Test that shortcuts containing numbers work correctly via FFI
-    #[test]
-    #[serial]
-    fn test_shortcut_ffi_with_numbers() {
-        ime_init();
-        ime_clear_shortcuts();
-        ime_method(0); // Telex
-
-        // Add shortcut with number via FFI
-        let trigger = CString::new("f1").unwrap();
-        let replacement = CString::new("formula one").unwrap();
-
-        unsafe {
-            ime_add_shortcut(trigger.as_ptr(), replacement.as_ptr());
-        }
-
-        // Verify shortcut was added
-        let guard = lock_engine();
-        if let Some(ref e) = *guard {
-            assert_eq!(e.shortcuts().len(), 1);
-            let shortcut = e.shortcuts().lookup("f1").unwrap().1;
-            assert_eq!(
-                shortcut.condition,
-                engine::shortcut::TriggerCondition::OnWordBoundary,
-                "Mixed letter+number trigger should be word boundary"
-            );
-        }
-        drop(guard);
-
-        // Type "f1" + space and verify shortcut triggers
-        let _ = ime_key(keys::F, false, false);
-        let _ = ime_key(keys::N1, false, false);
-        let r = ime_key(keys::SPACE, false, false);
-
-        assert!(!r.is_null());
-        let result = unsafe { &*r };
-        assert_eq!(
-            result.action,
-            engine::Action::Send as u8,
-            "Shortcut should trigger"
-        );
-        assert_eq!(result.backspace, 2, "Should backspace 2 chars (f1)");
-
-        // Verify output
-        let output: String = (0..result.count as usize)
-            .filter_map(|i| char::from_u32(result.chars[i]))
-            .collect();
-        assert_eq!(output, "formula one ", "Should output replacement + space");
-
-        unsafe { ime_free(r) };
-        ime_clear_shortcuts();
-        ime_clear();
-    }
-
-    #[test]
-    #[serial]
-    fn test_restore_word_ffi() {
-        ime_init();
-        ime_method(0); // Telex
-
-        // Restore a Vietnamese word
-        let word = CString::new("việt").unwrap();
-        unsafe {
-            ime_restore_word(word.as_ptr());
-        }
-
-        // Type 's' to add sắc mark - should change ệ to ế
-        // Engine returns replacement for changed portion
-        let r = ime_key(keys::S, false, false);
-        assert!(!r.is_null());
-        unsafe {
-            assert_eq!((*r).action, 1, "Should send replacement");
-            // Engine outputs the modified result
-            assert!((*r).count > 0, "Should have output chars");
-            ime_free(r);
-        }
-
-        ime_clear();
-    }
-
-    #[test]
-    #[serial]
-    fn test_restore_word_ffi_null_safety() {
-        ime_init();
-
-        // Should not crash with null pointer
-        unsafe {
-            ime_restore_word(std::ptr::null());
-        }
-
-        // Engine should still work
-        let r = ime_key(keys::A, false, false);
-        assert!(!r.is_null());
-        unsafe { ime_free(r) };
-
-        ime_clear();
-    }
-
-    /// Issue #275: Test that special character shortcuts work via ime_key_with_char
-    /// Example: √√ → ✅ (Option+V twice produces checkmark)
-    #[test]
-    #[serial]
-    fn test_special_char_shortcut_ffi() {
-        ime_init();
-        ime_clear_shortcuts();
-        ime_method(0); // Telex
-
-        // Add special character shortcut: √√ → ✅
-        let trigger = CString::new("√√").unwrap();
-        let replacement = CString::new("✅").unwrap();
-
-        unsafe {
-            ime_add_shortcut(trigger.as_ptr(), replacement.as_ptr());
-        }
-
-        // Verify shortcut was added as immediate (symbol-only trigger)
-        let guard = lock_engine();
-        if let Some(ref e) = *guard {
-            assert_eq!(e.shortcuts().len(), 1);
-            let shortcut = e.shortcuts().lookup("√√").unwrap().1;
-            assert_eq!(
-                shortcut.condition,
-                engine::shortcut::TriggerCondition::Immediate,
-                "Symbol-only trigger should be immediate"
-            );
-        }
-        drop(guard);
-
-        // Simulate typing √ (Option+V) twice using ime_key_with_char
-        // First √ - should accumulate in shortcut_prefix
-        let r1 = ime_key_with_char(keys::V, false, false, false, '√' as u32);
-        assert!(!r1.is_null());
-        let result1 = unsafe { &*r1 };
-        assert_eq!(result1.action, 0, "First √ should not trigger yet");
-        unsafe { ime_free(r1) };
-
-        // Second √ - should match and trigger shortcut
-        let r2 = ime_key_with_char(keys::V, false, false, false, '√' as u32);
-        assert!(!r2.is_null());
-        let result2 = unsafe { &*r2 };
-        assert_eq!(
-            result2.action,
-            engine::Action::Send as u8,
-            "Second √ should trigger shortcut"
-        );
-        assert_eq!(result2.backspace, 1, "Should backspace 1 char (first √)");
-
-        // Verify output is ✅
-        let output: String = (0..result2.count as usize)
-            .filter_map(|i| char::from_u32(result2.chars[i]))
-            .collect();
-        assert_eq!(output, "✅", "Should output ✅");
-
-        // Verify key_consumed flag is set
-        assert!(
-            (result2.flags & engine::FLAG_KEY_CONSUMED) != 0,
-            "Key should be consumed"
-        );
-
-        unsafe { ime_free(r2) };
-        ime_clear_shortcuts();
-        ime_clear();
-    }
-
-    /// Issue #275: Test suffix matching - typing ≈ç√√ should still match √√
-    /// When other special chars precede the shortcut, it should still trigger
-    #[test]
-    #[serial]
-    fn test_special_char_shortcut_with_prefix() {
-        ime_init();
-        ime_clear_shortcuts();
-        ime_method(0); // Telex
-
-        // Add special character shortcut: √√ → ✅
-        let trigger = CString::new("√√").unwrap();
-        let replacement = CString::new("✅").unwrap();
-
-        unsafe {
-            ime_add_shortcut(trigger.as_ptr(), replacement.as_ptr());
-        }
-
-        // Type ≈ (Option+X) - should pass through
-        let r1 = ime_key_with_char(keys::X, false, false, false, '≈' as u32);
-        assert!(!r1.is_null());
-        let result1 = unsafe { &*r1 };
-        assert_eq!(result1.action, 0, "≈ should not trigger anything");
-        unsafe { ime_free(r1) };
-
-        // Type ç (Option+C) - should pass through
-        let r2 = ime_key_with_char(keys::C, false, false, false, 'ç' as u32);
-        assert!(!r2.is_null());
-        let result2 = unsafe { &*r2 };
-        assert_eq!(result2.action, 0, "ç should not trigger anything");
-        unsafe { ime_free(r2) };
-
-        // Type √ (Option+V) - first √, should accumulate
-        let r3 = ime_key_with_char(keys::V, false, false, false, '√' as u32);
-        assert!(!r3.is_null());
-        let result3 = unsafe { &*r3 };
-        assert_eq!(result3.action, 0, "First √ should not trigger yet");
-        unsafe { ime_free(r3) };
-
-        // Type √ (Option+V) - second √, should trigger √√ → ✅
-        let r4 = ime_key_with_char(keys::V, false, false, false, '√' as u32);
-        assert!(!r4.is_null());
-        let result4 = unsafe { &*r4 };
-        assert_eq!(
-            result4.action,
-            engine::Action::Send as u8,
-            "Second √ should trigger shortcut (suffix match)"
-        );
-        assert_eq!(result4.backspace, 1, "Should backspace 1 char (first √)");
-
-        // Verify output is ✅
-        let output: String = (0..result4.count as usize)
-            .filter_map(|i| char::from_u32(result4.chars[i]))
-            .collect();
-        assert_eq!(output, "✅", "Should output ✅");
-
-        unsafe { ime_free(r4) };
-        ime_clear_shortcuts();
-        ime_clear();
-    }
+    with_state_or((), |s| {
+        s.engine.adopt(word);
+    });
 }

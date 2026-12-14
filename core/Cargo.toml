@@ -4,23 +4,25 @@ version = "0.1.0"
 edition = "2021"
 authors = ["tungmv"]
 license = "BSD-3-Clause"
-description = "HyprKey - Vietnamese input method core engine"
-repository = "https://github.com/tungmv/hyprkey"
+description = "HyprKey - Vietnamese input method core (Funput engine, vendored)"
+repository = "https://github.com/tony/hyprkey"
 
 [lib]
 name = "hyprkey_core"
-crate-type = ["staticlib", "cdylib", "rlib"]  # Add rlib for tests
+crate-type = ["staticlib", "cdylib", "rlib"]
 
 [dependencies]
-# No external dependencies - using std::collections::HashSet for dictionary lookup
+# The composition engine. Vendored from Funput (MIT, see vendor/LICENSE.funput);
+# the old hand-written engine was replaced wholesale.
+funput-core = { path = "vendor/funput-core" }
+funput-engine = { path = "vendor/funput-engine" }
 
 [dev-dependencies]
-rstest = "0.18"
 serial_test = "3.0"
 
 [profile.release]
-opt-level = "z"          # Optimize for size
-lto = true               # Link-time optimization
-codegen-units = 1        # Better optimization
-strip = true             # Strip symbols
-panic = "abort"          # Smaller binary
+opt-level = "z"
+lto = true
+codegen-units = 1
+strip = true
+panic = "abort"

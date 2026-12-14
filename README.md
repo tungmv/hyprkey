@@ -111,7 +111,7 @@ HyprKey engine (Rust core, FFI)
 Commit chữ vào ô nhập
 ```
 
-- `core/` — engine Rust thuần, không phụ thuộc crate ngoài, có FFI C ổn định
+- `core/` — FFI adapter over the [Funput](https://github.com/Funput/Funput) engine (`core/vendor/funput-{core,engine}`, MIT, vendored nguyên vẹn từ upstream): keycode → char, giữ nguyên bề mặt `ime_*` cho addon C++
 - `platforms/linux/` — addon Fcitx5: keycode map, cầu FFI, cài đặt, CLI, test
 - `docs/` — thuật toán xử lý, kiểm tra âm tiết, kiến trúc hệ thống
 
@@ -127,4 +127,4 @@ Tài liệu kỹ thuật:
 
 ## 📄 License
 
-Copyright © 2025 HyprKey Contributors. [BSD-3-Clause](LICENSE).
+Copyright © 2025 HyprKey Contributors. [BSD-3-Clause](LICENSE). Engine từ Funput theo [MIT](core/vendor/LICENSE.funput).

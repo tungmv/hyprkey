@@ -26,7 +26,7 @@ help:
 	@echo "\033[1;32mDev:\033[0m"
 	@echo "  test         Run Rust tests"
 	@echo "  test-linux   Run Fcitx5 addon tests (gtest + installer)"
-	@echo "  test-dict    Dictionary tests (VN: 100%, EN: 97%)"
+	@echo "  test-dict    Vendored Funput engine/core test suites"
 	@echo "  test-e2e     End-to-end Wayland test (needs a live session)"
 	@echo "  format       Format code (Rust)"
 	@echo "  lint         Check lint (clippy)"

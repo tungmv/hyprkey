@@ -1,0 +1,18 @@
+# Vendored from https://github.com/Funput/Funput (crates/funput-core)
+# at commit 1059a10bfdc30f87b8cc0a4e68aa7aff7c90e917. MIT licensed
+# (see ../LICENSE.funput). Standalone manifest: the upstream workspace
+# inheritance was flattened so this crate builds from its vendored path.
+[package]
+name = "funput-core"
+version = "0.1.0"
+edition = "2024"
+license = "MIT"
+publish = false
+description = "Vendored Funput core (Vietnamese orthography transforms)"
+
+[features]
+default = []
+charset = []
+textcase = []
+
+[dependencies]

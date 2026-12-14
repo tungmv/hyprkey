@@ -5,10 +5,10 @@
 #include <cstdint>
 #include <string>
 
-// Keep synchronized with core/src/engine/buffer.rs::MAX.
+// Keep synchronized with core/src/lib.rs::MAX.
 constexpr std::size_t kImeResultCapacity = 256;
 
-// Must match core/src/engine/mod.rs `#[repr(C)] pub struct Result`.
+// Must match core/src/lib.rs `#[repr(C)] pub struct Result`.
 struct ImeResult {
     uint32_t chars[kImeResultCapacity];
     uint8_t action;

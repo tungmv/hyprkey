@@ -1,0 +1,18 @@
+# Vendored from https://github.com/Funput/Funput (crates/funput-engine)
+# at commit 1059a10bfdc30f87b8cc0a4e68aa7aff7c90e917. MIT licensed
+# (see ../LICENSE.funput). Standalone manifest: the upstream workspace
+# inheritance was flattened so this crate builds from its vendored path.
+[package]
+name = "funput-engine"
+version = "0.1.0"
+edition = "2024"
+license = "MIT"
+publish = false
+description = "Vendored Funput engine (stateful IME pipeline over funput-core)"
+
+[dependencies]
+funput-core = { path = "../funput-core" }
+
+# Only the in-src proptest in correction/tests/budget.rs needs this.
+[dev-dependencies]
+proptest = "1.11.0"
