@@ -91,11 +91,11 @@ configure_fcitx_profile() {
 
 remove_fcitx_profile_entry() {
     [[ -f "$PROFILE" ]] || return 0
-    local tmp
+    local tmp name="${1:-hyprkey}"
     tmp="$(mktemp "${PROFILE}.tmp.XXXXXX")"
-    awk '
+    awk -v needle="Name=$name" '
         function flush() {
-            if (!(section ~ /^\[Groups\/[0-9][0-9]*\/Items\/[0-9][0-9]*\]$/ && body ~ /(^|\n)Name=hyprkey(\n|$)/)) {
+            if (!(section ~ /^\[Groups\/[0-9][0-9]*\/Items\/[0-9][0-9]*\]$/ && body ~ ("(^|\n)" needle "(\n|$)"))) {
                 printf "%s", body
             }
             body = ""
@@ -172,7 +172,8 @@ preamble, sections = [], []
 current = None
 for line in lines:
     stripped = line.strip()
-    if stripped in (MANAGED_START, MANAGED_END):
+    if stripped in (MANAGED_START, MANAGED_END,
+                    "# >>> Gõ Nhanh hotkeys >>>", "# <<< Gõ Nhanh hotkeys <<<"):
         continue
     if stripped.startswith("[") and stripped.endswith("]"):
         current = [stripped[1:-1], []]
@@ -264,9 +265,9 @@ configure_shell_profile() {
 
 remove_shell_profile_block() {
     [[ -f "$SHELL_PROFILE" ]] || return 0
-    local tmp
+    local tmp start="${1:-$BLOCK_START}" end="${2:-$BLOCK_END}"
     tmp="$(mktemp "${SHELL_PROFILE}.tmp.XXXXXX")"
-    awk -v start="$BLOCK_START" -v end="$BLOCK_END" '
+    awk -v start="$start" -v end="$end" '
         $0 == start && !capturing {
             capturing = 1
             buffered = $0 ORS
@@ -290,11 +291,28 @@ remove_shell_profile_block() {
     mv "$tmp" "$SHELL_PROFILE"
 }
 
+# "Gõ Nhanh" (gonhanh) was HyprKey's previous name. Delete its files before
+# installing, or Fcitx5 loads both input methods and stale session drop-ins
+# keep advertising the old addon dir. User backups (*.gonhanh.bak) stay.
+remove_previous_version() {
+    rm -f "$PREFIX/lib/fcitx5/gonhanh.so" "$PREFIX/lib/libgonhanh_core.so" "$PREFIX/bin/gn"
+    rm -f "$PREFIX/share/fcitx5/addon/gonhanh.conf" "$PREFIX/share/fcitx5/inputmethod/gonhanh.conf"
+    rm -f "$CONFIG_HOME/systemd/user/omarchy-fcitx5.service.d/50-gonhanh-addon-dir.conf"
+    rm -f "$CONFIG_HOME/uwsm/env.d/20-gonhanh-fcitx"
+    rm -rf "$PREFIX/share/gonhanh" "$CONFIG_HOME/gonhanh"
+    remove_fcitx_profile_entry gonhanh
+    remove_shell_profile_block "# >>> Gõ Nhanh Fcitx5 >>>" "# <<< Gõ Nhanh Fcitx5 <<<"
+    if [[ -f "$PROFILE" ]]; then
+        sed -i 's/^DefaultIM=gonhanh$/DefaultIM=hyprkey/' "$PROFILE"
+    fi
+}
+
 uninstall() {
     rm -f "$PREFIX/lib/fcitx5/hyprkey.so" "$PREFIX/lib/libhyprkey_core.so"
     rm -f "$PREFIX/share/fcitx5/addon/hyprkey.conf"
     rm -f "$PREFIX/share/fcitx5/inputmethod/hyprkey.conf"
     rm -f "$PREFIX/bin/hk"
+    remove_previous_version
     remove_fcitx_profile_entry
     remove_shell_profile_block
     remove_addon_dir
@@ -371,6 +389,7 @@ case "${1:-}" in
 esac
 
 resolve_sources
+remove_previous_version
 install_files
 configure_fcitx_profile
 configure_addon_dir

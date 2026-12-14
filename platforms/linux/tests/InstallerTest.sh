@@ -192,4 +192,63 @@ HYPRKEY_SKIP_RESTART=1 HOME="$HOME_HOTKEY" bash "$PACKAGE/install.sh" >/dev/null
 assert_once '# >>> HyprKey hotkeys >>>' "$HOTKEYS"
 assert_once '0=Control+space' "$HOTKEYS"
 
+# A previous Gõ Nhanh (gonhanh) install is deleted before HyprKey installs,
+# so Fcitx5 does not load both input methods.
+HOME_LEGACY="$TEST_ROOT/home-legacy"
+mkdir -p "$HOME_LEGACY/.local/lib/fcitx5" "$HOME_LEGACY/.local/share/fcitx5/addon" \
+    "$HOME_LEGACY/.local/share/fcitx5/inputmethod" "$HOME_LEGACY/.local/share/gonhanh" \
+    "$HOME_LEGACY/.local/bin" "$HOME_LEGACY/.config/fcitx5" "$HOME_LEGACY/.config/gonhanh" \
+    "$HOME_LEGACY/.config/systemd/user/omarchy-fcitx5.service.d" "$HOME_LEGACY/.config/uwsm/env.d"
+LEGACY_FILES=(
+    .local/lib/fcitx5/gonhanh.so .local/lib/libgonhanh_core.so .local/bin/gn
+    .local/share/fcitx5/addon/gonhanh.conf .local/share/fcitx5/inputmethod/gonhanh.conf
+    .local/share/gonhanh/install.sh .config/gonhanh/method
+    .config/systemd/user/omarchy-fcitx5.service.d/50-gonhanh-addon-dir.conf
+    .config/uwsm/env.d/20-gonhanh-fcitx
+)
+for f in "${LEGACY_FILES[@]}"; do printf 'old\n' > "$HOME_LEGACY/$f"; done
+cat > "$HOME_LEGACY/.config/fcitx5/profile" <<'EOF'
+[Groups/0]
+Name=Default
+DefaultIM=gonhanh
+
+[Groups/0/Items/0]
+Name=keyboard-us
+Layout=
+
+[Groups/0/Items/1]
+Name=gonhanh
+Layout=
+
+[GroupOrder]
+0=Default
+EOF
+cat > "$HOME_LEGACY/.profile" <<'EOF'
+# >>> Gõ Nhanh Fcitx5 >>>
+export GTK_IM_MODULE=fcitx
+# <<< Gõ Nhanh Fcitx5 <<<
+EOF
+cat > "$HOME_LEGACY/.config/fcitx5/config" <<'EOF'
+# >>> Gõ Nhanh hotkeys >>>
+[Hotkey/TriggerKeys]
+0=Control+space
+# <<< Gõ Nhanh hotkeys <<<
+EOF
+HYPRKEY_SKIP_RESTART=1 HOME="$HOME_LEGACY" bash "$PACKAGE/install.sh" >/dev/null
+for f in "${LEGACY_FILES[@]}"; do
+    if [[ -e "$HOME_LEGACY/$f" ]]; then
+        printf 'Previous gonhanh file survived install: %s\n' "$f" >&2
+        exit 1
+    fi
+done
+[[ ! -e "$HOME_LEGACY/.config/gonhanh" && ! -e "$HOME_LEGACY/.local/share/gonhanh" ]]
+assert_once "Name=hyprkey" "$HOME_LEGACY/.config/fcitx5/profile"
+grep -qx 'DefaultIM=hyprkey' "$HOME_LEGACY/.config/fcitx5/profile"
+assert_once "# >>> HyprKey Fcitx5 >>>" "$HOME_LEGACY/.profile"
+[[ -x "$HOME_LEGACY/.local/bin/hk" ]]
+if grep -q 'Gõ Nhanh' "$HOME_LEGACY/.profile" "$HOME_LEGACY/.config/fcitx5/config"; then
+    printf 'Legacy Gõ Nhanh markers survived install\n' >&2
+    exit 1
+fi
+
 printf 'Installer tests passed\n'
