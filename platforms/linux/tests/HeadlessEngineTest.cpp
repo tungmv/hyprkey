@@ -81,7 +81,14 @@ public:
     void forwardKeyImpl(const ForwardKeyEvent&) override {}
 
     void updatePreeditImpl() override {
-        preedit_ = inputPanel().clientPreedit().toString();
+        const Text& preedit = inputPanel().clientPreedit();
+        preedit_ = preedit.toString();
+        preeditUnderlined_ = false;
+        for (std::size_t i = 0; i < preedit.size(); ++i) {
+            preeditUnderlined_ |=
+                preedit.formatAt(static_cast<int>(i))
+                    .test(TextFormatFlag::Underline);
+        }
     }
 
     /// Type a character the input method did not handle.
@@ -107,12 +114,14 @@ public:
     std::string visible() const { return text_ + preedit_; }
     const std::string& committed() const { return text_; }
     const std::string& preedit() const { return preedit_; }
+    bool preeditUnderlined() const { return preeditUnderlined_; }
 
 private:
     bool supportsPreedit_;
     bool supportsSurrounding_;
     std::string text_;
     std::string preedit_;
+    bool preeditUnderlined_ = false;
 };
 
 class Harness {
@@ -187,6 +196,7 @@ public:
     std::string visible() const { return ic_->visible(); }
     const std::string& committed() const { return ic_->committed(); }
     const std::string& preedit() const { return ic_->preedit(); }
+    bool preeditUnderlined() const { return ic_->preeditUnderlined(); }
 
     bool supportsPreedit() const { return supportsPreedit_; }
 
@@ -375,6 +385,8 @@ void runCases(Instance& instance, const std::string& client) {
         harness.type("vieejt");
         expect(client + " preedit preview", harness.preedit(), "việt");
         expect(client + " preedit not committed", harness.committed(), "");
+        expect(client + " preedit not underlined",
+               harness.preeditUnderlined() ? "underlined" : "plain", "plain");
     }
 }
 

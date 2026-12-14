@@ -123,7 +123,7 @@ dictionaries (`include_str!`). The core has zero production dependencies.
 
 ### `src/Engine.h/cpp`
 Implements `fcitx::InputMethodEngineV2`. Two commit strategies:
-- clients with preedit support get an underlined preview
+- clients with preedit support get a plain (not underlined) preview
 - clients without it get `deleteSurroundingText` + `commitString`
 
 ### `src/RustBridge.h/cpp`

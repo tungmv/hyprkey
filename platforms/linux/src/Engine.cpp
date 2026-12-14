@@ -75,7 +75,8 @@ void HyprKeyEngine::updatePreeditPanel(fcitx::InputContext* ic,
                                        const std::string& text) {
     fcitx::Text preedit;
     if (!text.empty()) {
-        preedit.append(text, fcitx::TextFormatFlag::Underline);
+        // No Underline flag: the preview should look like committed text.
+        preedit.append(text);
     }
     preedit.setCursor(text.size());
     ic->inputPanel().setClientPreedit(preedit);
